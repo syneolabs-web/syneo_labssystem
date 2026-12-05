@@ -1,0 +1,1306 @@
+/* ==========================================================================
+   Syneo Labs — Unified Design System & Unslop Layer
+   ========================================================================== */
+
+:root {
+  --bg-canvas: #F7F8F7;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2F4F3;
+  --border-subtle: #E6E8E7;
+  --text-primary: #111815;
+  --text-secondary: #6B7280;
+  --text-muted: #9CA3AF;
+
+  --accent-900: #0B3B24;
+  --accent-700: #15603D;
+  --accent-500: #229A61;
+  --accent-100: #E6F4EC;
+
+  --bg: var(--bg-canvas);
+  --white: var(--bg-surface);
+  --line: var(--border-subtle);
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --deep: var(--accent-900);
+  --green: var(--accent-700);
+  --mid: var(--accent-500);
+  --light: var(--accent-100);
+  --soft: var(--accent-500);
+
+  --radius-frame: 24px;
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --radius-pill: 9999px;
+
+  --shadow-resting: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-lifted: 0 16px 32px -8px rgba(11, 59, 36, 0.14);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Base typography & live theme re-tinting */
+html,
+body {
+  font-family: var(--font-sans), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+
+/* Enforce tabular numbers on all KPIs, charts, tables, badges & timers */
+.stat .value,
+.timer-hero-value,
+.time-digits,
+.odometer-time,
+.tile-value,
+.gauge-label b,
+.project-percent,
+.person-stats b,
+.meeting-time b,
+.daynum,
+.count,
+table,
+th,
+td,
+.habit-stat-val {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Type scale */
+h1,
+.page-head h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+h2 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.card h3,
+.card-head h3 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.sub,
+.mini-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Remove uppercase tracked slop on section labels */
+.eyebrow,
+.tile-eyebrow,
+th,
+.weekday,
+.footer-note {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  color: var(--text-secondary) !important;
+}
+
+.eyebrow {
+  margin: 16px 12px 8px;
+}
+
+/* Buttons & Interactive Controls (quiet chrome, no hue gradients or glows) */
+button {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  padding: 8px 16px;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+
+button:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--text-muted);
+  box-shadow: none;
+  transform: none;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent-500);
+  outline-offset: 2px;
+}
+
+button.primary,
+.primary {
+  background: var(--accent-900) !important;
+  color: #FFFFFF !important;
+  border: 1px solid transparent !important;
+  box-shadow: var(--shadow-resting) !important;
+  font-weight: 600;
+}
+
+button.primary:hover:not(:disabled),
+.primary:hover:not(:disabled) {
+  background: var(--accent-700) !important;
+  border-color: transparent !important;
+}
+
+button.small,
+.small {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Inputs */
+input,
+select,
+textarea {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  padding: 10px 12px;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent-500);
+}
+
+/* Shell, Sidebar (220px) & Topbar (64px) */
+.shell {
+  grid-template-columns: 220px 1fr;
+  background: var(--bg-canvas);
+}
+
+.sidebar {
+  width: 220px;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-y: auto;
+}
+
+.sidebar-header {
+  padding: 4px 8px 12px;
+  margin-bottom: 4px;
+}
+
+.brand {
+  padding: 0;
+  gap: 10px;
+}
+
+.sidebar-nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.nav:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.nav.active {
+  background: var(--accent-100) !important;
+  color: var(--accent-900) !important;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+
+.nav span.count,
+.nav .count {
+  margin-left: auto;
+  background: var(--accent-900);
+  color: #FFFFFF;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.nav.active .count {
+  background: var(--accent-900);
+  color: #FFFFFF;
+}
+
+.side-bottom {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.workspace-card {
+  background: var(--accent-900);
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  padding: 14px;
+  margin: 0 0 8px;
+}
+
+.workspace-card strong {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.workspace-card p {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 4px;
+}
+
+.topbar {
+  height: 64px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0 24px;
+}
+
+.search {
+  background: var(--bg-subtle);
+  border-radius: var(--radius-pill);
+  padding: 0 12px;
+  height: 36px;
+  border: 1px solid transparent;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.search:focus-within {
+  background: var(--bg-surface);
+  border-color: var(--accent-500);
+}
+
+.search input {
+  border: 0;
+  background: transparent;
+  padding: 0 8px;
+  height: 100%;
+  font-size: 13px;
+}
+
+.search input:focus {
+  outline: none;
+}
+
+.shortcut {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.topbar .profile strong,
+.topbar .profile small {
+  white-space: nowrap;
+}
+
+.content {
+  padding: 24px;
+  max-width: 1480px;
+}
+
+.page-head {
+  margin-bottom: 20px;
+}
+
+/* Bento Cards & KPIs (16px radius, 1px hairline border, 16px grid gap) */
+.stats {
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.bento-grid {
+  gap: 16px;
+}
+
+.card,
+.stat {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-resting);
+  padding: 20px;
+  transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+
+.stat .value {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  margin: 12px 0 4px;
+}
+
+.stat.green {
+  background: linear-gradient(145deg, var(--accent-700), var(--accent-900)) !important;
+  border-color: transparent !important;
+  color: #FFFFFF !important;
+}
+
+.stat.green .value {
+  color: #FFFFFF;
+}
+
+.stat.green .sub {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+.stat.green .arrow {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+/* Semantic Status Badges */
+.tag,
+.badge {
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 10px;
+  background: var(--accent-100);
+  color: var(--accent-900);
+}
+
+.tag.green,
+.tag.done,
+.top-checkin-pill.completed {
+  background: #DCFCE7 !important;
+  color: #15803D !important;
+  border-color: transparent !important;
+}
+
+.tag.yellow,
+.tag.amber,
+.top-checkin-pill.pending {
+  background: #FEF3C7 !important;
+  color: #B45309 !important;
+  border-color: transparent !important;
+}
+
+.tag.red,
+.tag.danger,
+.tag.overdue {
+  background: #FEE2E2 !important;
+  color: #B91C1C !important;
+  border-color: transparent !important;
+}
+
+/* Remove looping pulse/wave slop */
+.radar-dot,
+.live-pulse,
+.animate-pulse,
+.timer-rhythm-wave .wave-bar {
+  animation: none !important;
+}
+
+/* Filter Tabs & Segmented Controls */
+.tabs {
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tabs button,
+.period-switch button {
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 14px;
+}
+
+.tabs button.active,
+.period-switch button.active {
+  background: var(--accent-900) !important;
+  color: #FFFFFF !important;
+  font-weight: 600;
+}
+
+/* Settings → Appearance Swatches (fix clipping & pill geometry) */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.swatch i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--swatch);
+  flex-shrink: 0;
+}
+
+.swatch[aria-pressed='true'] {
+  border: 2px solid var(--accent-900) !important;
+  background: var(--accent-100) !important;
+  color: var(--accent-900) !important;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+
+.settings-tabs button {
+  border-radius: var(--radius-pill);
+  text-align: left;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.settings-tabs button.active {
+  background: var(--accent-900) !important;
+  color: #FFFFFF !important;
+}
+
+/* Kanban Board & Cards */
+.board {
+  gap: 16px;
+}
+
+.column {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 12px;
+}
+
+.task {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  padding: 14px;
+  box-shadow: var(--shadow-resting);
+  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+
+.task:hover {
+  border-color: var(--accent-500);
+}
+
+.task[draggable='true']:active {
+  transform: scale(1.03) rotate(1.5deg);
+  box-shadow: var(--shadow-lifted);
+}
+
+/* Auth / Sign-In Screen */
+.auth-art {
+  background: var(--accent-900) !important;
+  color: #FFFFFF;
+}
+
+.auth-art p {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.auth-form {
+  background: var(--bg-canvas);
+}
+
+/* Time Tracker Card & Rolling Odometer */
+.timer-card.modern-timer-card {
+  background: var(--accent-900) !important;
+  border-color: transparent !important;
+  color: #FFFFFF;
+}
+
+.odometer-time {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.odometer-digit {
+  display: inline-block;
+  min-width: 0.62em;
+  text-align: center;
+  animation: odometerRoll 180ms var(--ease-out) both;
+}
+
+.odometer-digit.is-seconds {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.42);
+  padding-bottom: 1px;
+}
+
+.odometer-sep {
+  display: inline-block;
+  padding: 0 1px;
+  opacity: 0.7;
+}
+
+/* Modals & Slide-Over / Toast */
+.modal-backdrop {
+  background: rgba(17, 24, 21, 0.25);
+  backdrop-filter: blur(2px);
+}
+
+.modal {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lifted);
+  animation: modalEnter 220ms var(--ease-out) both;
+}
+
+#toast {
+  background: var(--accent-900) !important;
+  color: #FFFFFF !important;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-lifted);
+  animation: toastEnter 220ms var(--ease-out) both;
+}
+
+/* ==========================================================================
+   Frame-by-Frame Motion & Staggered Cascades
+   ========================================================================== */
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes odometerRoll {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toastEnter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.stats > .stat,
+.bento-grid > .card {
+  animation: cardEnter 320ms var(--ease-out) both;
+}
+
+.stats > .stat:nth-child(1) { animation-delay: 40ms; }
+.stats > .stat:nth-child(2) { animation-delay: 80ms; }
+.stats > .stat:nth-child(3) { animation-delay: 120ms; }
+.stats > .stat:nth-child(4) { animation-delay: 160ms; }
+
+.bento-grid > .card:nth-child(1) { animation-delay: 200ms; }
+.bento-grid > .card:nth-child(2) { animation-delay: 240ms; }
+.bento-grid > .card:nth-child(3) { animation-delay: 280ms; }
+.bento-grid > .card:nth-child(4) { animation-delay: 320ms; }
+.bento-grid > .card:nth-child(5) { animation-delay: 360ms; }
+.bento-grid > .card:nth-child(6) { animation-delay: 400ms; }
+
+.project-bars .pill-fill {
+  transform-origin: bottom;
+  border-radius: var(--radius-control);
+  animation: barGrow 520ms var(--ease-out) both;
+}
+
+.project-bar-item:nth-child(1) .pill-fill { animation-delay: 240ms; }
+.project-bar-item:nth-child(2) .pill-fill { animation-delay: 270ms; }
+.project-bar-item:nth-child(3) .pill-fill { animation-delay: 300ms; }
+.project-bar-item:nth-child(4) .pill-fill { animation-delay: 330ms; }
+.project-bar-item:nth-child(5) .pill-fill { animation-delay: 360ms; }
+.project-bar-item:nth-child(6) .pill-fill { animation-delay: 390ms; }
+.project-bar-item:nth-child(7) .pill-fill { animation-delay: 420ms; }
+
+.semi-gauge path {
+  transition: stroke-dasharray 600ms var(--ease-out), stroke-dashoffset 600ms var(--ease-out);
+}
+
+/* ==========================================================================
+   Team Habit & Shift Matrix Cards (4px grid, sentence case, theme-bound bars)
+   ========================================================================== */
+.member-habit-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  gap: 12px;
+  box-shadow: var(--shadow-resting);
+}
+
+.member-habit-card:hover {
+  border-color: var(--accent-500);
+  box-shadow: var(--shadow-resting);
+}
+
+.member-habit-identity strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.member-habit-stats {
+  background: var(--bg-subtle) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-control) !important;
+  padding: 12px !important;
+  gap: 12px !important;
+}
+
+.habit-stat-label {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  color: var(--text-secondary) !important;
+}
+
+.habit-stat-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.habit-stat-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.rhythm-7d-head {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.rhythm-7d-bars {
+  height: 64px !important;
+}
+
+.rhythm-7d-track {
+  background-color: var(--bg-subtle) !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    rgba(17, 24, 39, 0.09) 4px,
+    rgba(17, 24, 39, 0.09) 5px
+  ) !important;
+  border-radius: 9999px !important;
+  height: 48px !important;
+  width: 20px !important;
+}
+
+.rhythm-7d-col.is-today .rhythm-7d-track {
+  box-shadow: inset 0 0 0 1.5px var(--accent-800) !important;
+}
+
+.rhythm-7d-fill {
+  background: var(--accent-800) !important;
+  border-radius: 9999px !important;
+}
+
+.rhythm-7d-check-dot {
+  background: var(--accent-500) !important;
+  box-shadow: none !important;
+}
+
+.rhythm-7d-day-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.rhythm-7d-col.is-today .rhythm-7d-day-label {
+  color: var(--accent-900);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Topographic Wave Pattern, Motion Nav Pill, Filter Pill & Polish Fixes
+   ========================================================================== */
+.topo-wave-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: rgba(255, 255, 255, 0.07);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.workspace-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--accent-950) !important;
+}
+
+.workspace-card > *:not(.topo-wave-overlay) {
+  position: relative;
+  z-index: 1;
+}
+
+.timer-card.modern-timer-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--accent-950) !important;
+}
+
+.timer-card.modern-timer-card > *:not(.topo-wave-overlay) {
+  position: relative;
+  z-index: 1;
+}
+
+.timer-status-text {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+}
+
+/* Shared layoutId Sidebar Active Pill (3px left accent bar + row highlight) */
+.nav {
+  position: relative;
+  overflow: hidden;
+}
+
+.nav-active-pill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-100);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 3px 0 0 var(--accent-800);
+  z-index: 0;
+}
+
+.nav-inner {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav.active {
+  background: transparent !important;
+  color: var(--accent-950) !important;
+}
+
+.nav .count {
+  position: relative;
+  z-index: 1;
+}
+
+/* Sliding Filter Pill (Team Directory & Tabs) */
+.tab-motion-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.tab-motion-btn.active {
+  background: transparent !important;
+}
+
+.tab-motion-pill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-800);
+  border-radius: var(--radius-pill);
+  z-index: 0;
+}
+
+.tab-motion-label {
+  position: relative;
+  z-index: 1;
+}
+
+/* Prevent button label wrapping in card headers & drawers */
+.card-head button,
+.person-actions button,
+.member-habit-foot button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Fix Project Progress segmented bar ongoing color (no purple slop) */
+.dist-seg.done {
+  background: var(--accent-600) !important;
+}
+
+.dist-seg.ongoing {
+  background: var(--accent-950) !important;
+}
+
+/* Remove uppercase slop in Member Analytics KPI labels */
+.analytics-kpi-card .kpi-label {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  color: var(--text-muted) !important;
+}
+
+/* Prevent Project progress card overflow & Completion % label wrap */
+.bento-grid {
+  grid-template-rows: minmax(265px, auto) minmax(265px, auto) !important;
+}
+
+.mini-label {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Wrap department filter tabs cleanly & neutralize purple tag slop */
+.tabs {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+}
+
+.tag.purple,
+.position-chip {
+  background: var(--bg-subtle) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+/* ==========================================================================
+   Streak Leaderboards, 14-Day & 7-Day Work Rhythm, and Modal Polish
+   ========================================================================== */
+.streak-lead-progress {
+  background: var(--bg-subtle) !important;
+  height: 4px !important;
+}
+
+.streak-lead-progress i,
+.streak-lead-progress.clock i {
+  background: var(--accent-600) !important;
+}
+
+.streak-rank-badge.rank-1 {
+  color: var(--accent-800) !important;
+}
+
+.streak-tab-toggle {
+  background: var(--bg-subtle) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-pill) !important;
+}
+
+.streak-tab-btn.active {
+  background: var(--accent-800) !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+/* 14-Day Rhythm Grid: fit all 14 columns cleanly with zero horizontal scroll */
+.rhythm-14d-container {
+  display: grid !important;
+  grid-template-columns: repeat(14, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  overflow: visible !important;
+  padding: 4px 0 !important;
+}
+
+.rhythm-14d-col {
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+.rhythm-14d-track {
+  width: 100% !important;
+  max-width: 28px !important;
+  margin: 0 auto !important;
+  background-color: var(--bg-subtle) !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    rgba(17, 24, 39, 0.09) 4px,
+    rgba(17, 24, 39, 0.09) 5px
+  ) !important;
+  border-radius: 9999px !important;
+}
+
+.rhythm-14d-fill {
+  background: var(--accent-800) !important;
+  border-radius: 9999px !important;
+}
+
+/* 7-Day Work Rhythm pill-capsule hatched tracks */
+.analytics-bar-chart .bar-track {
+  background-color: var(--bg-subtle) !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    rgba(17, 24, 39, 0.09) 4px,
+    rgba(17, 24, 39, 0.09) 5px
+  ) !important;
+  border-radius: 9999px !important;
+}
+
+.analytics-bar-chart .bar-fill.active {
+  background: var(--accent-800) !important;
+  border-radius: 9999px !important;
+}
+
+.analytics-bar-chart .bar-fill-glow {
+  display: none !important;
+}
+
+/* 7-Day Work Rhythm: fix dark chip text contrast & remove uppercase slop */
+.rhythm-chip {
+  background: var(--bg-subtle) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-pill) !important;
+}
+
+.rhythm-chip.primary {
+  background: var(--accent-950) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+}
+
+.rhythm-chip.primary strong,
+.rhythm-chip.primary small,
+.rhythm-chip.primary svg {
+  color: #FFFFFF !important;
+}
+
+.benchmark-label {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 11px !important;
+  color: var(--text-muted) !important;
+}
+
+/* Member Analytics Modal: prevent awkward tag wrapping & nested box clutter */
+.member-analytics-modal .card-head {
+  align-items: flex-start !important;
+}
+
+.analytics-bar-fill {
+  background: var(--accent-600) !important;
+  border-radius: var(--radius-control) !important;
+}
+
+.legend-dot.active {
+  background: var(--accent-600) !important;
+}
+
+/* Assigned Tasks Portfolio & Shift Work Notes alignment */
+.analytics-task-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.analytics-task-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.shift-note-body blockquote {
+  font-style: normal !important;
+  border-left: none !important;
+  background: var(--bg-subtle) !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+  margin: 0 !important;
+  color: var(--text-primary) !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+}
+
+/* Right-side Slide-Over Drawer for Member Analytics & Profile */
+.modal-backdrop.drawer-backdrop {
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 12px;
+}
+
+.slide-over-drawer,
+.drawer-backdrop > .modal {
+  width: min(680px, 94vw) !important;
+  max-width: min(680px, 94vw) !important;
+  height: calc(100vh - 24px);
+  max-height: calc(100vh - 24px) !important;
+  border-radius: 20px !important;
+  margin: 0 !important;
+  animation: none !important;
+  overflow-y: auto;
+}
+
+/* Calendar Navigation Buttons & Top-Left Day Alignment */
+.calendar-nav-btn {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  flex-shrink: 0;
+}
+
+.calendar-nav-btn:hover {
+  background: var(--bg-subtle) !important;
+  border-color: var(--text-muted) !important;
+}
+
+.calendar-grid .day {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  padding: 8px !important;
+  border-radius: 12px !important;
+  background: var(--bg-subtle) !important;
+  border: 1px solid transparent !important;
+  min-height: 96px !important;
+}
+
+.calendar-grid .day.selected {
+  background: var(--accent-100) !important;
+  border-color: var(--accent-800) !important;
+}
+
+.calendar-grid .day.today .daynum {
+  background: var(--accent-800) !important;
+  color: #FFFFFF !important;
+}
+
+.calendar-grid .daynum {
+  width: 24px !important;
+  height: 24px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  display: grid !important;
+  place-items: center !important;
+  margin-bottom: 4px !important;
+}
+
+/* Clean Super Admin badge (no lightning/amber slop) */
+.tag.super-admin-tag {
+  background: var(--accent-100) !important;
+  color: var(--accent-950) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: none !important;
+}
+
+/* Leads Page: table fit, Export CSV single-line & quiet capture bubble */
+.chat-layout {
+  grid-template-columns: minmax(0, 1fr) 310px !important;
+  gap: 16px !important;
+}
+
+.table-wrap th,
+.table-wrap td {
+  padding: 12px 10px !important;
+  font-size: 12px;
+}
+
+.chat .bubble:not(.user) {
+  background: var(--bg-subtle) !important;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
+}
+
+.chat .bubble.user {
+  background: var(--accent-800) !important;
+  color: #FFFFFF;
+}
+
+/* ==========================================================================
+   Dark Mode Contrast & Surface Overrides
+   ========================================================================== */
+html[data-dark="true"] .nav.active {
+  color: #FFFFFF !important;
+}
+
+html[data-dark="true"] .nav-active-pill {
+  background: var(--accent-100);
+  box-shadow: inset 3px 0 0 var(--accent-600);
+}
+
+html[data-dark="true"] .swatch[aria-pressed='true'] {
+  border-color: var(--accent-600) !important;
+  color: #FFFFFF !important;
+}
+
+html[data-dark="true"] .tag,
+html[data-dark="true"] .badge,
+html[data-dark="true"] .tag.super-admin-tag {
+  background: var(--accent-100) !important;
+  color: #F3F5F4 !important;
+  border-color: var(--border-subtle) !important;
+}
+
+html[data-dark="true"] .tag.green,
+html[data-dark="true"] .tag.done,
+html[data-dark="true"] .top-checkin-pill.completed {
+  background: rgba(34, 197, 94, 0.16) !important;
+  color: #86EFAC !important;
+}
+
+html[data-dark="true"] .tag.yellow,
+html[data-dark="true"] .tag.amber,
+html[data-dark="true"] .top-checkin-pill.pending {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #FCD34D !important;
+}
+
+html[data-dark="true"] .tag.red,
+html[data-dark="true"] .tag.danger,
+html[data-dark="true"] .tag.overdue {
+  background: rgba(239, 68, 68, 0.16) !important;
+  color: #FCA5A5 !important;
+}
+
+html[data-dark="true"] .rhythm-7d-track,
+html[data-dark="true"] .rhythm-14d-track,
+html[data-dark="true"] .analytics-bar-chart .bar-track {
+  background-color: var(--bg-subtle) !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    rgba(255, 255, 255, 0.1) 4px,
+    rgba(255, 255, 255, 0.1) 5px
+  ) !important;
+}
+
+html[data-dark="true"] .card,
+html[data-dark="true"] .stat,
+html[data-dark="true"] .modal,
+html[data-dark="true"] .task,
+html[data-dark="true"] .member-habit-card {
+  background: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+html[data-dark="true"] .column,
+html[data-dark="true"] .member-habit-stats,
+html[data-dark="true"] input,
+html[data-dark="true"] select,
+html[data-dark="true"] textarea {
+  background: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+html[data-dark="true"] .rhythm-7d-col.is-today .rhythm-7d-day-label {
+  color: #FFFFFF !important;
+}
+
+html[data-dark="true"] .chart-foot,
+html[data-dark="true"] .gauge-legend {
+  color: var(--text-secondary) !important;
+}

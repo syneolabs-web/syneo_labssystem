@@ -1,7 +1,36 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'motion/react';
 import { themes, getThemePalette, key, worked, breakDuration, series, completion, points, calculateMemberStreaks } from '@/lib/metrics';
+
+function AnimatedNumber({ value = 0, suffix = '' }) {
+  const num = Number(value) || 0;
+  const mv = useMotionValue(0);
+  const spring = useSpring(mv, { stiffness: 120, damping: 20, mass: 0.8 });
+  const display = useTransform(spring, latest => `${Math.round(latest).toLocaleString()}${suffix}`);
+
+  useEffect(() => {
+    mv.set(num);
+  }, [num, mv]);
+
+  return <motion.span className="tabular-nums">{display}</motion.span>;
+}
+
+const TopographicWaveOverlay = () => (
+  <svg
+    className="topo-wave-overlay"
+    viewBox="0 0 400 260"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <path d="M-20 45 C 80 15, 160 85, 260 40 C 330 10, 380 45, 420 25" fill="none" stroke="currentColor" strokeWidth="1" />
+    <path d="M-20 85 C 70 50, 175 120, 275 75 C 345 45, 390 80, 420 65" fill="none" stroke="currentColor" strokeWidth="1" />
+    <path d="M-20 125 C 85 95, 165 155, 270 115 C 340 85, 385 120, 420 105" fill="none" stroke="currentColor" strokeWidth="1" />
+    <path d="M-20 165 C 95 135, 185 195, 285 155 C 350 128, 390 160, 420 148" fill="none" stroke="currentColor" strokeWidth="1" />
+    <path d="M-20 205 C 90 180, 195 235, 295 198 C 355 175, 395 202, 420 190" fill="none" stroke="currentColor" strokeWidth="1" />
+  </svg>
+);
 
 const paths = {
   dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -73,34 +102,22 @@ const Icon = ({ name, className = 'icon', size, style, strokeWidth = 2, fill }) 
   );
 };
 
-const SyneoLogo = ({ size = 30, idPrefix = 'syneo' }) => (
+const SyneoLogo = ({ size = 30, onDark = false }) => (
   <svg
     width={size}
     height={size}
     viewBox="0 0 100 100"
     fill="none"
     aria-hidden="true"
-    style={{ flexShrink: 0, display: 'inline-block', filter: 'drop-shadow(0 2px 6px rgba(91, 76, 245, 0.22))' }}
+    style={{ flexShrink: 0, display: 'inline-block' }}
   >
-    <defs>
-      <linearGradient id={`${idPrefix}-tl`} x1="56" y1="12" x2="24" y2="65" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#05d5ff" />
-        <stop offset="48%" stopColor="#3b82f6" />
-        <stop offset="100%" stopColor="#8b46ff" />
-      </linearGradient>
-      <linearGradient id={`${idPrefix}-br`} x1="68" y1="36" x2="40" y2="88" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#2b8aff" />
-        <stop offset="52%" stopColor="#7c4dff" />
-        <stop offset="100%" stopColor="#e016ff" />
-      </linearGradient>
-    </defs>
     <path
       d="M 46.6 13.2 Q 47.8 12 49 13.2 L 59.4 23.6 Q 60.6 24.8 59.4 26 L 36.2 49.2 Q 35 50.4 36.2 51.6 L 47.8 63.2 Q 48.6 64 47.4 64 L 32.5 64 Q 29.8 64 27.9 62.1 L 17.5 51.7 Q 14.5 48.7 17.5 45.7 Z"
-      fill={`url(#${idPrefix}-tl)`}
+      fill={onDark ? '#FFFFFF' : 'var(--accent-900, #0B3B24)'}
     />
     <path
       d="M 53.4 86.8 Q 52.2 88 51 86.8 L 40.6 76.4 Q 39.4 75.2 40.6 74 L 63.8 50.8 Q 65 49.6 63.8 48.4 L 52.2 36.8 Q 51.4 36 52.6 36 L 67.5 36 Q 70.2 36 72.1 37.9 L 82.5 48.3 Q 85.5 51.3 82.5 54.3 Z"
-      fill={`url(#${idPrefix}-br)`}
+      fill="var(--accent-500, #229A61)"
     />
   </svg>
 );
@@ -155,6 +172,32 @@ const duration = n => {
   return [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60]
     .map(x => String(x).padStart(2, '0'))
     .join(':');
+};
+
+const OdometerTime = ({ value }) => {
+  const chars = String(value || '00:00:00').split('');
+  return (
+    <span className="odometer-time" aria-label={value}>
+      {chars.map((ch, idx) => {
+        const isSeconds = idx >= 6;
+        if (ch === ':') {
+          return (
+            <span key={`sep-${idx}`} className="odometer-sep">
+              :
+            </span>
+          );
+        }
+        return (
+          <span
+            key={`pos-${idx}-${ch}`}
+            className={`odometer-digit ${isSeconds ? 'is-seconds' : ''}`}
+          >
+            {ch}
+          </span>
+        );
+      })}
+    </span>
+  );
 };
 
 const fmtDate = v => (v ? new Date(v.length === 10 ? v + 'T12:00:00' : v).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'No due date');
@@ -292,16 +335,17 @@ export default function SyneolabApp() {
     if (typeof document === 'undefined') return getThemePalette(colorHex, isDark);
     const palette = getThemePalette(colorHex, isDark);
     Object.entries(palette).forEach(([k, v]) => {
-      if (k !== 'name') document.documentElement.style.setProperty('--' + k, v);
+      if (k !== 'name' && k !== 'accentKey') document.documentElement.style.setProperty('--' + k, v);
     });
     document.documentElement.dataset.theme = palette.name;
+    document.documentElement.dataset.accent = palette.accentKey || 'forest';
     document.documentElement.dataset.dark = isDark ? 'true' : 'false';
     return palette;
   };
 
   // Enforce Admin Workspace Default when logged out, and apply per-user preferences only after login
   const syncActivePreferences = (activeUser, defaults = workspaceDefaults) => {
-    const defAccent = defaults?.defaultAccent || '#4f46e5';
+    const defAccent = defaults?.defaultAccent || '#145c40';
     const defDark = Boolean(defaults?.defaultDarkMode);
     const defWeek = defaults?.defaultWeekStart || 'Sunday';
     const defCurr = defaults?.defaultCurrency || 'USD';
@@ -362,7 +406,7 @@ export default function SyneolabApp() {
       localStorage.removeItem('weekStart');
       localStorage.removeItem('currency');
     } catch {}
-    applyTheme('#4f46e5', false);
+    applyTheme('#145c40', false);
     fetchSession();
     fetch('/api/beacon?source=app-boot', { method: 'POST' }).catch(() => {});
   }, []);
@@ -1182,25 +1226,25 @@ export default function SyneolabApp() {
     return (
       <div className="auth">
         <div className="auth-art">
-          <div className="brand" style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
-            <SyneoLogo size={56} idPrefix="auth" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <SyneoWordmark height={24} color="#ffffff" />
-              <span style={{ fontSize: 9.5, letterSpacing: '0.19em', color: 'rgba(255,255,255,0.72)', fontWeight: 600 }}>
-                “WHERE CREATIVITY MEETS INNOVATIONS”
+          <div className="brand" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+            <SyneoLogo size={44} onDark />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <SyneoWordmark height={20} color="#ffffff" />
+              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.68)', fontWeight: 500 }}>
+                Where creativity meets innovation
               </span>
             </div>
           </div>
-          <div className="eyebrow" style={{ marginLeft: 0, color: '#8fbfa0' }}>
-            A little structure. A lot of possibility.
+          <div className="eyebrow" style={{ marginLeft: 0, color: 'rgba(255,255,255,0.72)' }}>
+            Team workspace
           </div>
-          <h1>Great work.<br />Better, together.</h1>
-          <p>One thoughtful space for your people, projects, and everything that moves your business forward.</p>
+          <h1>Great work,<br />together</h1>
+          <p>One focused space for your people, projects, and daily execution.</p>
         </div>
         <div className="auth-form">
           {connError ? (
             <div style={{ maxWidth: 380 }}>
-              <div className="eyebrow" style={{ marginLeft: 0 }}>CONNECTION STATUS</div>
+              <div className="eyebrow" style={{ marginLeft: 0 }}>Connection status</div>
               <h2>Unable to reach database</h2>
               <p className="sub" style={{ marginBottom: 20 }}>
                 {connError}. If using MongoDB Atlas, ensure your current IP address (or <code>0.0.0.0/0</code>) is added under <b>Security → Network Access</b>.
@@ -1211,10 +1255,10 @@ export default function SyneolabApp() {
             </div>
           ) : authMode === 'requested' && !needsSetup ? (
             <div>
-              <div className="eyebrow" style={{ marginLeft: 0 }}>REQUEST SENT</div>
-              <h2>Thanks — you're on the list.</h2>
+              <div className="eyebrow" style={{ marginLeft: 0 }}>Request sent</div>
+              <h2>You are on the list</h2>
               <p className="sub" style={{ marginBottom: 20 }}>
-                An administrator needs to approve your account. Once approved, sign in with the email and password you just chose.
+                An administrator needs to approve your account. Once approved, sign in with the email and password you chose.
               </p>
               <button className="primary" onClick={() => setAuthMode('signin')}>
                 Back to sign in <Icon name="arrow" />
@@ -1236,7 +1280,7 @@ export default function SyneolabApp() {
                 }
               }}
             >
-              <div className="eyebrow" style={{ marginLeft: 0 }}>SYNEOLAB WORKSPACE</div>
+              <div className="eyebrow" style={{ marginLeft: 0 }}>Syneo workspace</div>
               <h2>Request access</h2>
               <p className="sub">For employees. An administrator will review your request before you can sign in.</p>
               <div className="field">
@@ -1301,10 +1345,10 @@ export default function SyneolabApp() {
                 }
               }}
             >
-              <div className="eyebrow" style={{ marginLeft: 0 }}>SYNEOLAB WORKSPACE</div>
-              <h2>{needsSetup ? 'Make space for great work.' : 'Welcome back.'}</h2>
+              <div className="eyebrow" style={{ marginLeft: 0 }}>Syneo workspace</div>
+              <h2>{needsSetup ? 'Set up workspace' : 'Sign in'}</h2>
               <p className="sub">
-                {needsSetup ? 'Create the administrator account for your company.' : 'Sign in to pick up where your team left off.'}
+                {needsSetup ? 'Create the administrator account for your company' : 'Enter your credentials to open your workspace'}
               </p>
               {needsSetup && (
                 <div className="field">
@@ -1500,25 +1544,25 @@ export default function SyneolabApp() {
           <div className="stat green">
             <span>Total projects</span>
             <span className="arrow"><Icon name="arrow" /></span>
-            <span className="value">{state.projects.length}</span>
+            <span className="value"><AnimatedNumber value={state.projects.length} /></span>
             <span className="sub">Every idea has a home</span>
           </div>
           <div className="stat">
             <span>Ended projects</span>
             <span className="arrow"><Icon name="arrow" /></span>
-            <span className="value">{state.projects.filter(p => p.status === 'Completed').length}</span>
+            <span className="value"><AnimatedNumber value={state.projects.filter(p => p.status === 'Completed').length} /></span>
             <span className="sub">Completed and delivered</span>
           </div>
           <div className="stat">
             <span>Running projects</span>
             <span className="arrow"><Icon name="arrow" /></span>
-            <span className="value">{state.projects.filter(p => p.status === 'Active').length}</span>
+            <span className="value"><AnimatedNumber value={state.projects.filter(p => p.status === 'Active').length} /></span>
             <span className="sub">Moving forward together</span>
           </div>
           <div className="stat">
             <span>Pending projects</span>
             <span className="arrow"><Icon name="arrow" /></span>
-            <span className="value">{state.projects.filter(p => p.status === 'Planning').length}</span>
+            <span className="value"><AnimatedNumber value={state.projects.filter(p => p.status === 'Planning').length} /></span>
             <span className="sub">Awaiting their next chapter</span>
           </div>
         </div>
@@ -1574,14 +1618,9 @@ export default function SyneolabApp() {
             <div className="card" style={{ marginBottom: 16, padding: '16px 20px' }}>
               <div className="card-head" style={{ margin: 0, flexWrap: 'wrap', gap: 12 }}>
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <h3 style={{ fontSize: 16 }}>Individual member streak &amp; attendance analytics</h3>
-                    <span className="tag green" style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                      <Icon name="shield" size={11} style={{ marginRight: 3 }} />Live Tracking
-                    </span>
-                  </div>
-                  <p className="sub" style={{ margin: '3px 0 0' }}>
-                    Live tracking of daily check-in streaks, clock-in consistency, and active shift presence across all team members.
+                  <h3 style={{ fontSize: 15 }}>Individual member streak &amp; attendance</h3>
+                  <p className="sub" style={{ margin: '4px 0 0' }}>
+                    Daily check-in streaks, clock-in consistency, and active shift presence across team members
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -1642,13 +1681,13 @@ export default function SyneolabApp() {
                   title="View member analytics"
                 >
                   <span className="sub" style={{ fontSize: 11, display: 'flex', alignItems: 'center', gap: 5 }}>
-                    <Icon name="zap" size={13} style={{ color: '#8b5cf6' }} /> Top clock streak
+                    <Icon name="zap" size={12} /> Top clock streak
                   </span>
                   <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
                     <strong style={{ fontSize: 15 }}>{topClockMember?.user?.name || '—'}</strong>
                     {topClockMember?.clockStreak > 0 && (
-                      <span className="tag purple" style={{ padding: '2px 7px', fontSize: 11 }}>
-                        <Icon name="trophy" size={10} style={{ marginRight: 3, color: '#f59e0b' }} />
+                      <span className="tag" style={{ padding: '2px 8px', fontSize: 11 }}>
+                        <Icon name="trophy" size={10} style={{ marginRight: 3 }} />
                         {topClockMember.clockStreak}d streak
                       </span>
                     )}
@@ -1700,7 +1739,7 @@ export default function SyneolabApp() {
                         title="Click to view full consistency analytics"
                       >
                         <span className={`streak-rank-badge ${idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : ''}`}>
-                          {idx === 0 ? <Icon name="trophy" size={12} style={{ color: '#f59e0b' }} /> : String(idx + 1).padStart(2, '0')}
+                          {idx === 0 ? <Icon name="trophy" size={12} /> : String(idx + 1).padStart(2, '0')}
                         </span>
                         <Avatar user={m.user} />
                         <div className="streak-lead-info">
@@ -1721,7 +1760,7 @@ export default function SyneolabApp() {
                         </div>
                         <div className="streak-lead-metric">
                           <strong>
-                            <Icon name={streakBoardTab === 'checkin' ? 'flame' : 'zap'} size={12} style={{ color: streakBoardTab === 'checkin' ? 'var(--green)' : '#8b5cf6' }} />
+                            <Icon name={streakBoardTab === 'checkin' ? 'flame' : 'zap'} size={12} />
                             {streakVal}d
                           </strong>
                           <small>Best: {bestVal}d</small>
@@ -1826,7 +1865,7 @@ export default function SyneolabApp() {
                         <div className="member-habit-stats">
                           <div className="habit-stat-box">
                             <span className="habit-stat-label">
-                              <Icon name="flame" size={11} style={{ color: 'var(--green)' }} /> Check-in
+                              <Icon name="flame" size={12} /> Check-in
                             </span>
                             <span className="habit-stat-val">
                               {m.checkinStreak}d streak
@@ -1843,7 +1882,7 @@ export default function SyneolabApp() {
 
                           <div className="habit-stat-box">
                             <span className="habit-stat-label">
-                              <Icon name="zap" size={11} style={{ color: '#8b5cf6' }} /> Attendance
+                              <Icon name="zap" size={12} /> Attendance
                             </span>
                             <span className="habit-stat-val">
                               {m.clockStreak}d streak
@@ -2049,7 +2088,7 @@ export default function SyneolabApp() {
                         }}
                       >
                         <span className={`streak-rank-badge ${idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : ''}`}>
-                          {idx === 0 ? <Icon name="trophy" size={12} style={{ color: '#f59e0b' }} /> : String(idx + 1).padStart(2, '0')}
+                          {idx === 0 ? <Icon name="trophy" size={12} /> : String(idx + 1).padStart(2, '0')}
                         </span>
                         <Avatar user={m.user} />
                         <div className="streak-lead-info">
@@ -2288,12 +2327,12 @@ export default function SyneolabApp() {
                     <path d="M0 0V6" stroke="var(--stripe, var(--line))" strokeWidth="2" opacity="0.65" />
                   </pattern>
                   <linearGradient id="gauge-green-grad" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#10b981" />
-                    <stop offset="100%" stopColor="#059669" />
+                    <stop offset="0%" stopColor="var(--accent-500, #229A61)" />
+                    <stop offset="100%" stopColor="var(--accent-700, #15603D)" />
                   </linearGradient>
                   <linearGradient id="gauge-purple-grad" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#a78bfa" />
-                    <stop offset="100%" stopColor="#8b5cf6" />
+                    <stop offset="0%" stopColor="var(--accent-900, #0B3B24)" />
+                    <stop offset="100%" stopColor="var(--accent-700, #15603D)" />
                   </linearGradient>
                 </defs>
                 {/* Background Semicircle Track */}
@@ -2342,7 +2381,7 @@ export default function SyneolabApp() {
                 )}
               </svg>
               <div className="gauge-label">
-                <b>{comp.percent}%</b>
+                <b><AnimatedNumber value={comp.percent} suffix="%" /></b>
                 <span>{gaugeMode === 'completion' ? 'Tasks completed' : `${comp.done} of ${comp.total} completed`}</span>
               </div>
             </div>
@@ -2373,41 +2412,33 @@ export default function SyneolabApp() {
             </div>
 
             <div className="gauge-legend">
-              <span className="legend-item"><i className="dot" style={{ background: '#10b981' }}></i>Completed <b>{comp.done}</b> <small>({comp.percent}%)</small></span>
-              <span className="legend-item"><i className="dot" style={{ background: '#8b5cf6' }}></i>In progress <b>{comp.ongoing}</b> <small>({Math.round(comp.ongoingShare * 100)}%)</small></span>
+              <span className="legend-item"><i className="dot" style={{ background: 'var(--accent-500)' }}></i>Completed <b>{comp.done}</b> <small>({comp.percent}%)</small></span>
+              <span className="legend-item"><i className="dot" style={{ background: 'var(--accent-900)' }}></i>In progress <b>{comp.ongoing}</b> <small>({Math.round(comp.ongoingShare * 100)}%)</small></span>
               <span className="legend-item"><i className="dot striped"></i>Pending <b>{comp.pending}</b> <small>({Math.round(((comp.pending) / (comp.total || 1)) * 100)}%)</small></span>
             </div>
           </section>
 
           {/* Time Tracker Card */}
           <section className={`card timer-card modern-timer-card is-dashboard ${activeClock?.break_start ? 'is-on-break' : ''}`}>
+            <TopographicWaveOverlay />
             <div className="timer-head">
-              <div className="timer-title-group">
-                <span className="timer-icon-badge">
-                  <Icon name={activeClock?.break_start ? 'coffee' : 'clock'} size={14} />
+              <div>
+                <h3 className="timer-title">Time tracker</h3>
+                <span className="timer-sub">
+                  {activeClock
+                    ? `${state.projects.find(p => p.id === activeClock.project)?.title || 'Focused work'} · In at ${fmtTime(activeClock.start * 1000)}`
+                    : 'Make space for focused work'}
                 </span>
-                <div>
-                  <h3 className="timer-title">Time tracker</h3>
-                  <span className="timer-sub">
-                    {activeClock
-                      ? `${state.projects.find(p => p.id === activeClock.project)?.title || 'Focused work'} · In at ${fmtTime(activeClock.start * 1000)}`
-                      : 'Make space for focused work'}
-                  </span>
-                </div>
               </div>
-              <span className={`timer-radar-pill ${activeClock?.break_start ? 'is-break' : activeClock ? 'is-working' : 'is-idle'}`}>
-                <span className="radar-dot" />
-                <span className="radar-label">{activeClock ? (activeClock.break_start ? 'BREAK' : 'IN FLOW') : 'READY'}</span>
-              </span>
+              {activeClock && (
+                <span className="timer-status-text">
+                  {activeClock.break_start ? 'On break' : 'Active'}
+                </span>
+              )}
             </div>
             <div className="timer-digits-hero">
-              <div className="timer-hero-value">{duration(activeClock?.break_start ? activeBreakSeconds : activeClockSeconds)}</div>
-              <div className={`timer-rhythm-wave ${activeClock && !activeClock.break_start ? 'is-active' : ''}`} aria-hidden="true">
-                <span className="wave-bar wb-1"></span>
-                <span className="wave-bar wb-2"></span>
-                <span className="wave-bar wb-3"></span>
-                <span className="wave-bar wb-4"></span>
-                <span className="wave-bar wb-5"></span>
+              <div className="timer-hero-value">
+                <OdometerTime value={duration(activeClock?.break_start ? activeBreakSeconds : activeClockSeconds)} />
               </div>
             </div>
             {activeClock && (
@@ -3071,22 +3102,34 @@ export default function SyneolabApp() {
               <h2>{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
               <div className="actions">
                 <button
-                  className="small"
+                  type="button"
+                  className="calendar-nav-btn"
                   aria-label="Previous month"
                   onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
                 >
-                  ‹
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M15 18l-6-6 6-6" />
+                  </svg>
                 </button>
                 <button
-                  className="small"
+                  type="button"
+                  className="calendar-nav-btn"
                   aria-label="Next month"
                   onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
                 >
-                  ›
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
                 </button>
               </div>
             </div>
-            <div className="calendar-grid">
+            <motion.div
+              key={`${month.getFullYear()}-${month.getMonth()}`}
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="calendar-grid"
+            >
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
                 <div key={d} className="weekday">
                   {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(i + offset) % 7]}
@@ -3123,7 +3166,7 @@ export default function SyneolabApp() {
                   </button>
                 );
               })}
-            </div>
+            </motion.div>
             <div className="legend">
               <span><i className="dot"></i>Meeting</span>
               <span><i className="dot" style={{ background: '#ca7a08' }}></i>Task deadline</span>
@@ -3955,29 +3998,26 @@ export default function SyneolabApp() {
         <div className="clock-top-grid">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
             <section className={`card timer-card modern-timer-card ${activeClock?.break_start ? 'is-on-break' : ''}`} style={{ flex: 1, minWidth: 0 }}>
+              <TopographicWaveOverlay />
               <div className="timer-head">
-                <div className="timer-title-group">
-                  <span className="timer-icon-badge">
-                    <Icon name={activeClock?.break_start ? 'coffee' : 'clock'} size={15} />
+                <div>
+                  <h3 className="timer-title">Focus tracker</h3>
+                  <span className="timer-sub">
+                    {activeClock
+                      ? `${activeProject?.title || 'Focused work'} · Started ${fmtTime(activeClock.start * 1000)}`
+                      : '8.0h daily milestone target'}
                   </span>
-                  <div>
-                    <h3 className="timer-title">Focus Tracker</h3>
-                    <span className="timer-sub">
-                      {activeClock
-                        ? `${activeProject?.title || 'Focused work'} · Started ${fmtTime(activeClock.start * 1000)}`
-                        : '8.0h daily milestone target'}
-                    </span>
-                  </div>
                 </div>
-                <span className={`timer-radar-pill ${activeClock?.break_start ? 'is-break' : activeClock ? 'is-working' : 'is-idle'}`}>
-                  <span className="radar-dot" />
-                  <span className="radar-label">{activeClock ? (activeClock.break_start ? 'ON BREAK' : 'IN FLOW') : 'READY'}</span>
-                </span>
+                {activeClock && (
+                  <span className="timer-status-text">
+                    {activeClock.break_start ? 'On break' : 'Active'}
+                  </span>
+                )}
               </div>
 
               {(activeClock?.note || activeTask?.title) ? (
                 <div className="timer-focus-banner">
-                  <span className="focus-badge">GOAL</span>
+                  <span className="focus-badge">Goal</span>
                   <span className="focus-text">&ldquo;{activeClock?.note || activeTask?.title}&rdquo;</span>
                 </div>
               ) : !activeClock ? (
@@ -3989,16 +4029,7 @@ export default function SyneolabApp() {
 
               <div className="timer-digits-hero">
                 <div className="timer-hero-value">
-                  {duration(activeClock?.break_start ? activeBreakSeconds : activeClockSeconds)}
-                </div>
-                <div className={`timer-rhythm-wave ${activeClock && !activeClock.break_start ? 'is-active' : ''}`} aria-hidden="true">
-                  <span className="wave-bar wb-1"></span>
-                  <span className="wave-bar wb-2"></span>
-                  <span className="wave-bar wb-3"></span>
-                  <span className="wave-bar wb-4"></span>
-                  <span className="wave-bar wb-5"></span>
-                  <span className="wave-bar wb-6"></span>
-                  <span className="wave-bar wb-7"></span>
+                  <OdometerTime value={duration(activeClock?.break_start ? activeBreakSeconds : activeClockSeconds)} />
                 </div>
               </div>
 
@@ -4714,13 +4745,25 @@ export default function SyneolabApp() {
 
         <div className="tabs">
           {['All', ...departments].map(d => (
-            <button key={d} className={filter === d ? 'active' : ''} onClick={() => setFilter(d)}>
-              {d}
+            <button
+              key={d}
+              className={`tab-motion-btn ${filter === d ? 'active' : ''}`}
+              onClick={() => setFilter(d)}
+            >
+              {filter === d && (
+                <motion.span
+                  layoutId="team-filter-pill"
+                  className="tab-motion-pill"
+                  transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                />
+              )}
+              <span className="tab-motion-label">{d}</span>
             </button>
           ))}
         </div>
 
-        <div className="team-grid">
+        <motion.div layout className="team-grid">
+          <AnimatePresence mode="popLayout">
           {list.map(u => {
             const canSeeDetailedStats = isAdmin || u.id === user.id;
             const todayStr = key(new Date());
@@ -4749,7 +4792,15 @@ export default function SyneolabApp() {
             const taskCompletionRate = uTasks.length ? Math.round((doneTasksCount / uTasks.length) * 100) : 0;
 
             return (
-              <article key={u.id} className="card person">
+              <motion.article
+                key={u.id}
+                layout
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.92 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                className="card person"
+              >
                 {/* Live attendance chip in top right */}
                 <div className="person-header-status">
                   {liveClock ? (
@@ -4789,7 +4840,7 @@ export default function SyneolabApp() {
                   {u.department && <span className="tag dept-tag">{u.department}</span>}
                   {isAdmin && (
                     isTargetSuperAdmin(u) ? (
-                      <span className="tag super-admin-tag"><Icon name="zap" size={11} style={{ marginRight: 3 }} />Super Admin</span>
+                      <span className="tag super-admin-tag">Super Admin</span>
                     ) : isTargetAdmin(u) ? (
                       <span className="tag admin-tag">Admin</span>
                     ) : null
@@ -4879,15 +4930,16 @@ export default function SyneolabApp() {
                     <span>{isAdmin ? 'Profile & roles' : 'View profile'}</span>
                   </button>
                 </div>
-              </article>
+              </motion.article>
             );
           })}
+          </AnimatePresence>
           {list.length === 0 && (
             <div className="card empty" style={{ gridColumn: '1 / -1' }}>
               <strong>No people in this department</strong>
             </div>
           )}
-        </div>
+        </motion.div>
       </>
     );
   };
@@ -5012,16 +5064,20 @@ export default function SyneolabApp() {
 
         <div className="chat-layout">
           <section>
-            <div className="actions" style={{ justifyContent: 'space-between', marginBottom: 15 }}>
-              <div className="tabs">
+            <div className="actions" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 16 }}>
+              <div className="tabs" style={{ marginBottom: 0 }}>
                 {['All', 'Follow-up due', 'New', 'Contacted', 'Qualified', 'Proposal', 'Won', 'Lost'].map(s => (
                   <button key={s} className={filter === s ? 'active' : ''} onClick={() => setFilter(s)}>
                     {s}
                   </button>
                 ))}
               </div>
-              <button className="small" onClick={() => exportCSV('leads')}>
-                <Icon name="download" /> Export CSV
+              <button
+                className="small"
+                style={{ whiteSpace: 'nowrap', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                onClick={() => exportCSV('leads')}
+              >
+                <Icon name="download" size={13} /> Export CSV
               </button>
             </div>
             <div className="card table-wrap">
@@ -5109,20 +5165,20 @@ export default function SyneolabApp() {
             </div>
           </section>
 
-          {/* Lead Assistant Chat Capture */}
+          {/* Quick Lead Capture */}
           <section className="card chat">
             <div className="card-head">
               <div>
-                <h3>Lead assistant <span className="tag">Capture</span></h3>
-                <p className="sub" style={{ marginTop: 6 }}>From a quick note to a clear next step.</p>
+                <h3>Quick lead capture</h3>
+                <p className="sub" style={{ marginTop: 4 }}>Paste contact details or notes to draft a lead</p>
               </div>
-              <Icon name="leads" />
             </div>
             <div className="chat-log">
               <div className="bubble">
-                Tell me about your new lead. I’ll organize the details into a card for you to review.<br /><br />
-                Try: <b>Name: Maya Shah; Company: Acme; Email: maya@example.com; Value: 5000; Notes: Website redesign</b><br />
-                <span className="sub">Structured capture · Instant preview</span>
+                Format: <b>Name; Company; Email; Value; Notes</b>
+                <div className="sub" style={{ marginTop: 6 }}>
+                  Example: Maya Shah; Acme; maya@example.com; 5000; Website redesign
+                </div>
               </div>
               {chatMessages.map((m, idx) => (
                 <div key={idx} className={`bubble ${m.user ? 'user' : ''}`}>
@@ -5138,14 +5194,14 @@ export default function SyneolabApp() {
                 setChatMessages(prev => [
                   ...prev,
                   { text, user: true },
-                  { text: 'Your lead draft is ready. Review the details, then save it to your pipeline.' }
+                  { text: 'Lead draft opened for review.' }
                 ]);
                 e.target.reset();
                 const draft = parseLeadText(text);
                 setModal({ type: 'leads', data: draft });
               }}
             >
-              <textarea name="message" required placeholder="Add a name, company, contact details…" />
+              <textarea name="message" required placeholder="Paste lead details" />
               <button className="primary" style={{ width: '100%', marginTop: 10 }}>
                 Create lead draft ↗
               </button>
@@ -7119,7 +7175,14 @@ export default function SyneolabApp() {
       const uClockRank = clockRankList.findIndex(m => m.user.id === u.id) + 1;
 
       return (
-        <div className="modal modal-wide member-analytics-modal" role="dialog" style={{ maxWidth: 960 }}>
+        <motion.div
+          className="modal modal-wide member-analytics-modal slide-over-drawer"
+          role="dialog"
+          initial={{ x: '100%' }}
+          animate={{ x: 0 }}
+          exit={{ x: '100%' }}
+          transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+        >
           <div className="card-head">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <Avatar user={u} big />
@@ -7127,10 +7190,10 @@ export default function SyneolabApp() {
                 <span className="eyebrow" style={{ margin: 0 }}>Individual Performance &amp; Analytics</span>
                 <h2 style={{ margin: '3px 0 0' }}>{u.name}</h2>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
-                  {uPositions.map(pos => <span key={pos} className="tag purple">{pos}</span>)}
+                  {uPositions.map(pos => <span key={pos} className="tag">{pos}</span>)}
                   <span className="tag">{u.department}</span>
                   {isSuper ? (
-                    <span className="tag super-admin-tag"><Icon name="zap" size={11} style={{ marginRight: 3 }} />Super Admin</span>
+                    <span className="tag super-admin-tag">Super Admin</span>
                   ) : isTargetAdm ? (
                     <span className="tag">Admin</span>
                   ) : (
@@ -7140,10 +7203,10 @@ export default function SyneolabApp() {
                     {activeShift ? (activeShift.break_start ? <><Icon name="coffee" size={12} style={{ marginRight: 4 }} />On break</> : <><Icon name="zap" size={12} style={{ marginRight: 4 }} />Clocked in</>) : <><Icon name="dot" size={10} style={{ marginRight: 4, opacity: 0.5 }} />Offline</>}
                   </span>
                   <span className="tag green" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <Icon name="trophy" size={11} style={{ color: '#f59e0b' }} />
+                    <Icon name="trophy" size={11} />
                     Rank #{uCheckinRank} Check-ins ({uStreaks.checkinStreak}d streak)
                   </span>
-                  <span className="tag purple" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <span className="tag" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <Icon name="zap" size={11} />
                     Rank #{uClockRank} Shifts ({uStreaks.clockStreak}d streak)
                   </span>
@@ -7196,8 +7259,8 @@ export default function SyneolabApp() {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <h3 style={{ margin: 0 }}>Habit Consistency &amp; Streak Records</h3>
-                  <span className="tag green" style={{ fontSize: 10 }}>
-                    <Icon name="trophy" size={11} style={{ marginRight: 3, color: '#f59e0b' }} />
+                  <span className="tag green" style={{ fontSize: 11 }}>
+                    <Icon name="trophy" size={11} style={{ marginRight: 3 }} />
                     Team Rank #{uCheckinRank}
                   </span>
                 </div>
@@ -7206,17 +7269,17 @@ export default function SyneolabApp() {
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <span className="tag green" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   <Icon name="flame" size={12} />
-                  {uCheckinRank === 1 ? '🥇 #1 Team Check-in Streak' : `#${uCheckinRank} in Check-in Streak`}
+                  {uCheckinRank === 1 ? '#1 Team Check-in Streak' : `#${uCheckinRank} in Check-in Streak`}
                 </span>
-                <span className="tag purple" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <span className="tag" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   <Icon name="zap" size={12} />
-                  {uClockRank === 1 ? '⚡ #1 Attendance Consistency' : `#${uClockRank} in Clock Consistency`}
+                  {uClockRank === 1 ? '#1 Attendance Consistency' : `#${uClockRank} in Clock Consistency`}
                 </span>
               </div>
             </div>
 
             {/* 4-Bento Streak Metric Tiles */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))', gap: 12, marginBottom: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(210px, 100%), 1fr))', gap: 12, marginBottom: 16 }}>
               <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--line)' }}>
                 <span className="sub" style={{ fontSize: 11, display: 'flex', alignItems: 'center', gap: 5 }}>
                   <Icon name="flame" size={13} style={{ color: 'var(--green)' }} /> Current Check-in Streak
@@ -7240,7 +7303,7 @@ export default function SyneolabApp() {
 
               <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--line)' }}>
                 <span className="sub" style={{ fontSize: 11, display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <Icon name="trophy" size={13} style={{ color: '#f59e0b' }} /> Best Check-in Record
+                  <Icon name="trophy" size={12} /> Best Check-in Record
                 </span>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, margin: '6px 0 4px' }}>
                   <strong style={{ fontSize: 24, fontWeight: 800 }}>{uStreaks.bestCheckinStreak}</strong>
@@ -7253,7 +7316,7 @@ export default function SyneolabApp() {
 
               <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--line)' }}>
                 <span className="sub" style={{ fontSize: 11, display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <Icon name="zap" size={13} style={{ color: '#8b5cf6' }} /> Current Clock Streak
+                  <Icon name="zap" size={12} /> Current Clock Streak
                 </span>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, margin: '6px 0 4px' }}>
                   <strong style={{ fontSize: 24, fontWeight: 800 }}>{uStreaks.clockStreak}</strong>
@@ -7266,7 +7329,7 @@ export default function SyneolabApp() {
 
               <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--line)' }}>
                 <span className="sub" style={{ fontSize: 11, display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <Icon name="medal" size={13} style={{ color: '#3b82f6' }} /> Best Clock Record
+                  <Icon name="medal" size={12} /> Best Clock Record
                 </span>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, margin: '6px 0 4px' }}>
                   <strong style={{ fontSize: 24, fontWeight: 800 }}>{uStreaks.bestClockStreak}</strong>
@@ -7437,11 +7500,11 @@ export default function SyneolabApp() {
                 <h3 style={{ margin: 0 }}>Assigned Tasks Portfolio ({uTasks.length})</h3>
                 <span className="sub">Tasks assigned to {u.name} with verified dates</span>
               </div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <span className="tag green">{uDone.length} Done</span>
-                <span className="tag">{uOpen.length} Active</span>
-                {uBlocked.length > 0 && <span className="tag red">{uBlocked.length} Blocked</span>}
-                {uOverdue.length > 0 && <span className="tag yellow">{uOverdue.length} Overdue</span>}
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', flexShrink: 0, alignItems: 'center' }}>
+                <span className="tag green" style={{ whiteSpace: 'nowrap' }}>{uDone.length} Done</span>
+                <span className="tag" style={{ whiteSpace: 'nowrap' }}>{uOpen.length} Active</span>
+                {uBlocked.length > 0 && <span className="tag red" style={{ whiteSpace: 'nowrap' }}>{uBlocked.length} Blocked</span>}
+                {uOverdue.length > 0 && <span className="tag yellow" style={{ whiteSpace: 'nowrap' }}>{uOverdue.length} Overdue</span>}
               </div>
             </div>
             <div className="analytics-tasks-list">
@@ -7453,28 +7516,31 @@ export default function SyneolabApp() {
                     <div className="grow">
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <strong>{t.title}</strong>
-                        {proj && <span className="sub">◈ {proj.title}</span>}
+                        {proj && <span className="sub">{proj.title}</span>}
                         {t.blocked && <span className="tag red" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><Icon name="flag" size={11} />Blocked</span>}
                       </div>
                       <div className="analytics-task-dates">
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="calendar" size={11} /><b>Assigned:</b> {fmtDate(t.assigned_at || t.created)}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <Icon name="calendar" size={11} />
+                          <b>Assigned:</b> {fmtDate(t.assigned_at || t.created)}
+                        </span>
                         {t.due && (
-                          <span style={isOverdue ? { color: '#b53833', fontWeight: 600 } : undefined}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="clock" size={11} /><b>Due:</b></span> {fmtDate(t.due)}{isOverdue ? ' (Overdue)' : ''}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, ...(isOverdue ? { color: '#B91C1C', fontWeight: 600 } : {}) }}>
+                            <Icon name="clock" size={11} />
+                            <b>Due:</b> {fmtDate(t.due)}{isOverdue ? ' (Overdue)' : ''}
                           </span>
                         )}
-                        {t.status === 'Done' ? (
-                          <span style={{ color: 'var(--accent, #145c40)', fontWeight: 600 }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="check" size={11} /><b>Completed:</b> {fmtDate(t.completed_at || t.created)}</span>
+                        {t.status === 'Done' && (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--accent-800)', fontWeight: 600 }}>
+                            <Icon name="check" size={11} />
+                            <b>Completed:</b> {fmtDate(t.completed_at || t.created)}
                           </span>
-                        ) : (
-                          <span className="muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="loader" size={11} />In progress</span>
                         )}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                       <span className="sub">{t.priority || 'Medium'}</span>
-                      <span className={`tag ${t.status === 'Done' ? 'green' : t.status === 'In progress' ? 'purple' : ''}`}>
+                      <span className={`tag ${t.status === 'Done' ? 'green' : ''}`} style={{ whiteSpace: 'nowrap' }}>
                         {t.status}
                       </span>
                     </div>
@@ -7508,7 +7574,7 @@ export default function SyneolabApp() {
                     <div className="shift-note-head">
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                         <strong>{shiftDate}</strong>
-                        {p && <span className="tag purple">◈ {p.title}</span>}
+                        {p && <span className="tag">{p.title}</span>}
                         {t && <span className="sub">Task: {t.title}</span>}
                       </div>
                       <div style={{ display: 'flex', gap: 8, fontSize: 12, color: 'var(--muted)' }}>
@@ -7558,7 +7624,7 @@ export default function SyneolabApp() {
           <div className="actions" style={{ marginTop: 18, justifyContent: 'flex-end' }}>
             <button className="primary" onClick={() => setModal(null)}>Close Analytics</button>
           </div>
-        </div>
+        </motion.div>
       );
     }
 
@@ -7596,7 +7662,7 @@ export default function SyneolabApp() {
               ))}
               {isAdmin && (
                 isTargetSuperAdmin(u) ? (
-                  <span className="tag super-admin-tag"><Icon name="zap" size={11} style={{ marginRight: 3 }} />Super Admin</span>
+                  <span className="tag super-admin-tag">Super Admin</span>
                 ) : isTargetAdmin(u) ? (
                   <span className="tag">Admin</span>
                 ) : (
@@ -9958,13 +10024,8 @@ export default function SyneolabApp() {
             title="Go to Dashboard"
             style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none' }}
           >
-            <SyneoLogo size={34} idPrefix="sidebar" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <SyneoWordmark height={15} color="var(--ink)" />
-              <span style={{ fontSize: 7.2, letterSpacing: '0.14em', color: 'var(--soft)', fontWeight: 600 }}>
-                CREATIVITY MEETS INNOVATIONS
-              </span>
-            </div>
+            <SyneoLogo size={30} />
+            <SyneoWordmark height={15} color="var(--text-primary)" />
           </div>
           <button
             type="button"
@@ -9983,34 +10044,62 @@ export default function SyneolabApp() {
               className={`nav ${page === item.id ? 'active' : ''}`}
               onClick={() => navigate(item.id)}
             >
-              <Icon name={item.id} />
-              {item.label}
+              {page === item.id && (
+                <motion.span
+                  layoutId="active-nav"
+                  className="nav-active-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                />
+              )}
+              <span className="nav-inner">
+                <Icon name={item.id} />
+                <span>{item.label}</span>
+              </span>
               {item.count !== undefined && item.count > 0 && <span className="count">{item.count}</span>}
             </button>
           ))}
 
-          <div className="eyebrow">Insights & preferences</div>
+          <div className="eyebrow">Insights &amp; preferences</div>
           <button
             className={`nav ${page === 'analytics' ? 'active' : ''}`}
             onClick={() => navigate('analytics')}
           >
-            <Icon name="analytics" /> Analytics
+            {page === 'analytics' && (
+              <motion.span
+                layoutId="active-nav"
+                className="nav-active-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              />
+            )}
+            <span className="nav-inner">
+              <Icon name="analytics" /> <span>Analytics</span>
+            </span>
           </button>
           <button
             className={`nav ${page === 'settings' ? 'active' : ''}`}
             onClick={() => navigate('settings')}
           >
-            <Icon name="settings" /> Settings
+            {page === 'settings' && (
+              <motion.span
+                layoutId="active-nav"
+                className="nav-active-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              />
+            )}
+            <span className="nav-inner">
+              <Icon name="settings" /> <span>Settings</span>
+            </span>
           </button>
         </div>
 
         <div className="side-bottom">
           <div className="workspace-card">
-            <strong>Good things<br />take teamwork.</strong>
-            <p>Your people. Your progress.<br />All in one place.</p>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, fontSize: 10, color: 'var(--soft)' }}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4cd97b', display: 'inline-block', flexShrink: 0 }} />
-              <span>DB Beacon · 24/7 Awake (0B)</span>
+            <TopographicWaveOverlay />
+            <strong>Good things<br />take teamwork</strong>
+            <p>Your people, your progress, all in one place</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, fontSize: 10, color: 'rgba(255,255,255,0.72)', position: 'relative', zIndex: 1 }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent-600)', display: 'inline-block', flexShrink: 0 }} />
+              <span>DB Beacon · 24/7 Awake</span>
             </div>
           </div>
           <button
@@ -10043,8 +10132,8 @@ export default function SyneolabApp() {
             tabIndex={0}
             title="Go to Dashboard"
           >
-            <SyneoLogo size={26} idPrefix="topbar" />
-            <SyneoWordmark height={13} color="var(--ink)" />
+            <SyneoLogo size={24} />
+            <SyneoWordmark height={13} color="var(--text-primary)" />
           </div>
           <div className="search">
             <Icon name="search" />
@@ -10181,20 +10270,29 @@ export default function SyneolabApp() {
               title="Go to Dashboard"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}
             >
-              <SyneoLogo size={18} idPrefix="footer" />
-              <b>SYNEO LABS WORKSPACE</b>
+              <SyneoLogo size={18} />
+              <span>Syneo Labs Workspace</span>
             </span>
-            <span>“WHERE CREATIVITY MEETS INNOVATIONS”</span>
+            <span>Where creativity meets innovation</span>
           </div>
         </div>
       </main>
 
-      {/* Modal Dialog Backdrop */}
-      {modal && (
-        <div className="modal-backdrop" onClick={e => { if (e.target === e.currentTarget) setModal(null); }}>
-          {renderModalContent()}
-        </div>
-      )}
+      {/* Modal / Slide-Over Drawer Backdrop */}
+      <AnimatePresence>
+        {modal && (
+          <motion.div
+            className={`modal-backdrop ${modal.type === 'memberAnalytics' || modal.type === 'person' ? 'drawer-backdrop' : ''}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={e => { if (e.target === e.currentTarget) setModal(null); }}
+          >
+            {renderModalContent()}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Real-Time Admin Live Employee Activity Alert Popup */}
       {liveAlert && (
@@ -10245,11 +10343,21 @@ export default function SyneolabApp() {
       )}
 
       {/* Toast Notification */}
-      {toastMsg && (
-        <div id="toast" role="status" style={{ display: 'block' }}>
-          {toastMsg}
-        </div>
-      )}
+      <AnimatePresence>
+        {toastMsg && (
+          <motion.div
+            id="toast"
+            role="status"
+            initial={{ opacity: 0, y: 16, scale: 0.96, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, scale: 1, x: '-50%' }}
+            exit={{ opacity: 0, y: 16, scale: 0.96, x: '-50%' }}
+            transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+            style={{ display: 'block' }}
+          >
+            {toastMsg}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
