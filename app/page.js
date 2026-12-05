@@ -1226,16 +1226,17 @@ export default function SyneolabApp() {
     return (
       <div className="auth">
         <div className="auth-art">
+          <TopographicWaveOverlay />
           <div className="brand" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-            <SyneoLogo size={44} onDark />
+            <SyneoLogo size={42} onDark />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <SyneoWordmark height={20} color="#ffffff" />
-              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.68)', fontWeight: 500 }}>
+              <SyneoWordmark height={19} color="#ffffff" />
+              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.72)', fontWeight: 500, letterSpacing: '0.01em' }}>
                 Where creativity meets innovation
               </span>
             </div>
           </div>
-          <div className="eyebrow" style={{ marginLeft: 0, color: 'rgba(255,255,255,0.72)' }}>
+          <div className="eyebrow" style={{ marginLeft: 0 }}>
             Team workspace
           </div>
           <h1>Great work,<br />together</h1>
