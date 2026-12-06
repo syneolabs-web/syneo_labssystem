@@ -51,6 +51,23 @@ body {
 }
 
 /* Enforce tabular numbers on all KPIs, charts, tables, badges & timers */
+.gauge-label b,
+.gauge-label b > span {
+  font-size: 36px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.05 !important;
+  color: var(--text-primary) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.gauge-label > span {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--text-secondary) !important;
+  margin-top: 4px;
+}
+
 .stat .value,
 .timer-hero-value,
 .time-digits,
