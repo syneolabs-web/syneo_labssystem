@@ -1388,3 +1388,116 @@ html[data-dark="true"] .chart-foot,
 html[data-dark="true"] .gauge-legend {
   color: var(--text-secondary) !important;
 }
+
+/* ==========================================================================
+   Topbar Profile Dropdown Menu (Profile, Settings, Sign out)
+   ========================================================================== */
+.profile-menu-wrap {
+  position: relative;
+}
+
+.profile-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-menu-trigger:hover,
+.profile-menu-trigger[aria-expanded='true'] {
+  background: var(--bg-subtle);
+  border-color: var(--border-subtle);
+}
+
+.profile-menu-identity {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.profile-menu-identity strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.profile-menu-identity small {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.profile-menu-chevron {
+  color: var(--text-muted);
+  transition: transform 150ms var(--ease-out);
+  flex-shrink: 0;
+}
+
+.profile-menu-chevron.open {
+  transform: rotate(180deg);
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 200px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lifted);
+  padding: 6px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.profile-dropdown-item:hover {
+  background: var(--bg-subtle);
+  border-color: transparent;
+}
+
+.profile-dropdown-item.danger {
+  color: #B91C1C;
+}
+
+.profile-dropdown-item.danger:hover {
+  background: #FEE2E2;
+}
+
+.profile-dropdown-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 4px 6px;
+}
+
+html[data-dark="true"] .profile-dropdown-item.danger {
+  color: #FCA5A5;
+}
+
+html[data-dark="true"] .profile-dropdown-item.danger:hover {
+  background: rgba(239, 68, 68, 0.16);
+}

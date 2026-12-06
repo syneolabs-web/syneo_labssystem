@@ -246,6 +246,26 @@ export default function SyneolabApp() {
   const [toastMsg, setToastMsg] = useState('');
   const [modal, setModal] = useState(null); // { type, id, data }
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const onPointerDown = e => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKeyDown = e => {
+      if (e.key === 'Escape') setProfileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [profileMenuOpen]);
   const [workspaceDefaults, setWorkspaceDefaults] = useState({
     defaultAccent: '#4f46e5',
     defaultDarkMode: false,
@@ -10103,16 +10123,6 @@ export default function SyneolabApp() {
               <span>DB Beacon · 24/7 Awake</span>
             </div>
           </div>
-          <button
-            className="nav logout-btn"
-            onClick={async () => {
-              await handleApi('/api/logout', {});
-              setUser(null);
-              showToast('Signed out');
-            }}
-          >
-            <Icon name="logout" /> Sign out
-          </button>
         </div>
       </aside>
 
@@ -10240,24 +10250,88 @@ export default function SyneolabApp() {
                 </span>
               )}
             </button>
-            <Avatar user={user} />
-            <div>
-              <strong>{user?.name || ''}</strong>
-              <small>{isAdmin ? 'Workspace admin' : 'Team member'}</small>
+            <div className="profile-menu-wrap" ref={profileMenuRef}>
+              <button
+                type="button"
+                className="profile-menu-trigger"
+                aria-haspopup="menu"
+                aria-expanded={profileMenuOpen}
+                onClick={() => setProfileMenuOpen(prev => !prev)}
+              >
+                <Avatar user={user} />
+                <div className="profile-menu-identity">
+                  <strong>{user?.name || ''}</strong>
+                  <small>{isAdmin ? 'Workspace admin' : 'Team member'}</small>
+                </div>
+                <svg
+                  className={`profile-menu-chevron ${profileMenuOpen ? 'open' : ''}`}
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+
+              <AnimatePresence>
+                {profileMenuOpen && (
+                  <motion.div
+                    className="profile-dropdown"
+                    role="menu"
+                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                    transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="profile-dropdown-item"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        setModal({ type: 'person', id: user.id, data: user });
+                      }}
+                    >
+                      <Icon name="team" size={15} />
+                      <span>Profile</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="profile-dropdown-item"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        navigate('settings');
+                      }}
+                    >
+                      <Icon name="settings" size={15} />
+                      <span>Settings</span>
+                    </button>
+                    <div className="profile-dropdown-divider" role="separator" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="profile-dropdown-item danger"
+                      onClick={async () => {
+                        setProfileMenuOpen(false);
+                        await handleApi('/api/logout', {});
+                        setUser(null);
+                        showToast('Signed out');
+                      }}
+                    >
+                      <Icon name="logout" size={15} />
+                      <span>Sign out</span>
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-            <button
-              className="top-logout-btn"
-              onClick={async () => {
-                await handleApi('/api/logout', {});
-                setUser(null);
-                showToast('Signed out');
-              }}
-              aria-label="Sign out"
-              title="Sign out of workspace"
-            >
-              <Icon name="logout" />
-              <span>Sign out</span>
-            </button>
           </div>
         </header>
 
