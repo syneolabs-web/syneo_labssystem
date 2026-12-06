@@ -252,6 +252,9 @@ export default function SyneolabApp() {
 
   // Team Chat & @Mentions state
   const [chatChannel, setChatChannel] = useState('general');
+  const [chatChannels, setChatChannels] = useState([]);
+  const [chatSummary, setChatSummary] = useState({});
+  const [chatTotalUnread, setChatTotalUnread] = useState(0);
   const [chatMessagesFeed, setChatMessagesFeed] = useState([]);
   const [chatLoading, setChatLoading] = useState(false);
   const [chatInput, setChatInput] = useState('');
@@ -532,6 +535,7 @@ export default function SyneolabApp() {
           }
         }
         setState(data);
+        loadChatChannels();
         if (data.workspaceDefaults) {
           setWorkspaceDefaults(data.workspaceDefaults);
         }
@@ -640,7 +644,20 @@ export default function SyneolabApp() {
       isNotificationVisibleToUser(a, user) &&
       (!lastSeenActivityAt || String(a.createdAt || '') > lastSeenActivityAt)
   );
-  const unreadChatCount = unreadActivities.filter(a => a.category === 'chat').length;
+  const unreadChatCount = chatTotalUnread || unreadActivities.filter(a => a.category === 'chat').length;
+
+  const loadChatChannels = async () => {
+    if (!user) return;
+    try {
+      const res = await fetch('/api/chat/channels');
+      if (res.ok) {
+        const data = await res.json();
+        setChatChannels(data.channels || []);
+        if (data.summary) setChatSummary(data.summary);
+        if (typeof data.totalUnread === 'number') setChatTotalUnread(data.totalUnread);
+      }
+    } catch {}
+  };
 
   const loadChatMessages = async (channel = chatChannel, q = chatMsgSearch, silent = false) => {
     if (!user) return;
@@ -652,6 +669,7 @@ export default function SyneolabApp() {
       if (res.ok) {
         const data = await res.json();
         setChatMessagesFeed(data.messages || []);
+        if (!q.trim()) loadChatChannels();
       }
     } catch {}
     if (!silent) setChatLoading(false);
@@ -659,8 +677,10 @@ export default function SyneolabApp() {
 
   useEffect(() => {
     if (!user || page !== 'chat') return;
+    loadChatChannels();
     loadChatMessages(chatChannel, chatMsgSearch);
     const timer = setInterval(() => {
+      loadChatChannels();
       loadChatMessages(chatChannel, chatMsgSearch, true);
     }, 5000);
     return () => clearInterval(timer);
@@ -7120,26 +7140,47 @@ export default function SyneolabApp() {
   // 13. Team Chat & Direct Messages View
   const renderChat = () => {
     const teammates = (state.users || []).filter(u => u.id !== user?.id);
-    const filteredTeammates = teammates.filter(u => {
-      const q = chatPeopleSearch.trim().toLowerCase();
-      if (!q) return true;
-      return (
-        String(u.name || '').toLowerCase().includes(q) ||
-        String(u.department || '').toLowerCase().includes(q) ||
-        String(u.position || '').toLowerCase().includes(q) ||
-        String(u.email || '').toLowerCase().includes(q)
-      );
+    const filteredTeammates = teammates
+      .filter(u => {
+        const q = chatPeopleSearch.trim().toLowerCase();
+        if (!q) return true;
+        return (
+          String(u.name || '').toLowerCase().includes(q) ||
+          String(u.department || '').toLowerCase().includes(q) ||
+          String(u.position || '').toLowerCase().includes(q) ||
+          String(u.email || '').toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        const dmA = `dm:${[user.id, a.id].sort().join('_')}`;
+        const dmB = `dm:${[user.id, b.id].sort().join('_')}`;
+        const tA = chatSummary[dmA]?.lastMessageAt || '';
+        const tB = chatSummary[dmB]?.lastMessageAt || '';
+        if (tA !== tB) return tB.localeCompare(tA);
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+
+    const sortedChatChannels = [...chatChannels].sort((a, b) => {
+      const tA = chatSummary[`grp:${a.id}`]?.lastMessageAt || a.created || '';
+      const tB = chatSummary[`grp:${b.id}`]?.lastMessageAt || b.created || '';
+      return tB.localeCompare(tA);
     });
 
     const activePeerId = chatChannel.startsWith('dm:')
       ? chatChannel.slice(3).split('_').find(id => id !== user?.id)
       : null;
     const activePeer = activePeerId ? teammates.find(u => u.id === activePeerId) : null;
+    const activeGroupId = chatChannel.startsWith('grp:') ? chatChannel.slice(4) : null;
+    const activeGroup = activeGroupId ? chatChannels.find(c => c.id === activeGroupId) : null;
+
+    const allowedMentionPool =
+      activeGroup && Array.isArray(activeGroup.members) && activeGroup.members.length > 0
+        ? (state.users || []).filter(u => u.id !== user?.id && activeGroup.members.includes(u.id))
+        : (state.users || []).filter(u => u.id !== user?.id);
 
     const mentionCandidates =
       chatMentionQuery !== null
-        ? (state.users || [])
-            .filter(u => u.id !== user?.id)
+        ? allowedMentionPool
             .filter(u => {
               const q = chatMentionQuery.toLowerCase();
               return (
@@ -7241,7 +7282,19 @@ export default function SyneolabApp() {
               />
             </div>
 
-            <div className="eyebrow" style={{ margin: '12px 4px 6px' }}>Channels</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 4px 6px' }}>
+              <span className="eyebrow" style={{ margin: 0 }}>Channels &amp; groups</span>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="small"
+                  style={{ padding: '2px 9px', fontSize: 11 }}
+                  onClick={() => setModal({ type: 'chatChannel', data: { type: 'channel', members: [] } })}
+                >
+                  + New
+                </button>
+              )}
+            </div>
             <button
               type="button"
               className={`team-chat-item ${chatChannel === 'general' ? 'active' : ''}`}
@@ -7253,19 +7306,58 @@ export default function SyneolabApp() {
               <span className="team-chat-hash">#</span>
               <div className="team-chat-item-meta">
                 <strong>Team channel</strong>
-                <small>All {state.users.length} members</small>
+                <small>
+                  {chatSummary.general?.lastMessageText
+                    ? `${chatSummary.general.lastSenderName?.split(' ')[0] || ''}: ${chatSummary.general.lastMessageText}`
+                    : `All ${state.users.length} members`}
+                </small>
               </div>
-              {unreadActivities.some(a => a.category === 'chat' && a.channel === 'general') && (
-                <span className="team-chat-unread-dot" />
+              {(chatSummary.general?.unreadCount || 0) > 0 && (
+                <span className="team-chat-unread-badge">{chatSummary.general.unreadCount}</span>
               )}
             </button>
+
+            {sortedChatChannels.map(ch => {
+              const chKey = `grp:${ch.id}`;
+              const info = chatSummary[chKey] || {};
+              const unread = info.unreadCount || 0;
+              const memberLabel =
+                ch.members && ch.members.length > 0
+                  ? `${ch.members.length} member${ch.members.length === 1 ? '' : 's'}`
+                  : `All ${state.users.length} members`;
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  className={`team-chat-item ${chatChannel === chKey ? 'active' : ''}`}
+                  onClick={() => {
+                    setChatChannel(chKey);
+                    setChatMsgSearch('');
+                  }}
+                >
+                  <span className="team-chat-hash">
+                    {ch.type === 'group' ? <Icon name="team" size={14} /> : '#'}
+                  </span>
+                  <div className="team-chat-item-meta">
+                    <strong>{ch.name}</strong>
+                    <small>
+                      {info.lastMessageText
+                        ? `${info.lastSenderName?.split(' ')[0] || ''}: ${info.lastMessageText}`
+                        : `${ch.type === 'group' ? 'Group' : 'Channel'} · ${memberLabel}`}
+                    </small>
+                  </div>
+                  {unread > 0 && <span className="team-chat-unread-badge">{unread}</span>}
+                </button>
+              );
+            })}
 
             <div className="eyebrow" style={{ margin: '14px 4px 6px' }}>Direct messages</div>
             <div className="team-chat-dm-list">
               {filteredTeammates.map(u => {
                 const dmId = `dm:${[user.id, u.id].sort().join('_')}`;
                 const isOnline = (state.clocks || []).some(c => c.user_id === u.id && !c.end);
-                const hasUnread = unreadActivities.some(a => a.category === 'chat' && a.channel === dmId);
+                const info = chatSummary[dmId] || {};
+                const unread = info.unreadCount || 0;
                 return (
                   <button
                     key={u.id}
@@ -7279,10 +7371,14 @@ export default function SyneolabApp() {
                     <Avatar user={u} />
                     <div className="team-chat-item-meta">
                       <strong>{u.name}</strong>
-                      <small>{u.department || 'Workspace'}</small>
+                      <small>
+                        {info.lastMessageText
+                          ? info.lastMessageText
+                          : u.department || 'Workspace'}
+                      </small>
                     </div>
                     {isOnline && <span className="team-chat-online-dot" title="Clocked in" />}
-                    {hasUnread && <span className="team-chat-unread-dot" title="Unread message" />}
+                    {unread > 0 && <span className="team-chat-unread-badge" title={`${unread} unread`}>{unread}</span>}
                   </button>
                 );
               })}
@@ -7296,25 +7392,50 @@ export default function SyneolabApp() {
           <section className="card team-chat-main">
             <div className="team-chat-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                {activePeer ? <Avatar user={activePeer} /> : <span className="team-chat-hash big">#</span>}
+                {activePeer ? (
+                  <Avatar user={activePeer} />
+                ) : activeGroup ? (
+                  <span className="team-chat-hash big">
+                    {activeGroup.type === 'group' ? <Icon name="team" size={16} /> : '#'}
+                  </span>
+                ) : (
+                  <span className="team-chat-hash big">#</span>
+                )}
                 <div>
-                  <h3 style={{ margin: 0 }}>{activePeer ? activePeer.name : 'Team channel'}</h3>
+                  <h3 style={{ margin: 0 }}>
+                    {activePeer ? activePeer.name : activeGroup ? activeGroup.name : 'Team channel'}
+                  </h3>
                   <span className="sub">
                     {activePeer
                       ? `${activePeer.position || activePeer.department || 'Team member'} · Private direct message`
+                      : activeGroup
+                      ? `${activeGroup.description || (activeGroup.type === 'group' ? 'Private group' : 'Workspace channel')} · ${
+                          activeGroup.members?.length ? `${activeGroup.members.length} members` : `All ${state.users.length} members`
+                        }`
                       : 'Everyone in Syneo Labs Workspace · Tag teammates with @'}
                   </span>
                 </div>
               </div>
-              <div className="team-chat-msg-search">
-                <Icon name="search" size={14} />
-                <input
-                  type="search"
-                  value={chatMsgSearch}
-                  onChange={e => setChatMsgSearch(e.target.value)}
-                  placeholder="Search messages"
-                  aria-label="Search messages in channel"
-                />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {isAdmin && activeGroup && (
+                  <button
+                    type="button"
+                    className="small"
+                    onClick={() => setModal({ type: 'chatChannel', id: activeGroup.id, data: activeGroup })}
+                  >
+                    Manage
+                  </button>
+                )}
+                <div className="team-chat-msg-search">
+                  <Icon name="search" size={14} />
+                  <input
+                    type="search"
+                    value={chatMsgSearch}
+                    onChange={e => setChatMsgSearch(e.target.value)}
+                    placeholder="Search messages"
+                    aria-label="Search messages in channel"
+                  />
+                </div>
               </div>
             </div>
 
@@ -7331,19 +7452,64 @@ export default function SyneolabApp() {
                     : 'Say hello or type @ to tag a teammate.'}
                 </div>
               ) : (
-                chatMessagesFeed.map(msg => {
+                chatMessagesFeed.map((msg, idx) => {
+                  const prevMsg = chatMessagesFeed[idx - 1];
+                  const isGrouped = Boolean(prevMsg && prevMsg.senderId === msg.senderId);
                   const sender = (state.users || []).find(u => u.id === msg.senderId) || { name: msg.senderName };
                   const isMine = msg.senderId === user?.id;
                   const isTaggedMe = Array.isArray(msg.mentions) && msg.mentions.includes(user?.id);
+                  const implicitReaders = chatMessagesFeed
+                    .slice(idx + 1)
+                    .map(m => m.senderId)
+                    .filter(id => id && id !== msg.senderId);
+                  const seenByOthers = [...new Set([
+                    ...(Array.isArray(msg.readBy) ? msg.readBy : []).filter(id => id !== msg.senderId),
+                    ...implicitReaders
+                  ])];
+                  const seenCount = seenByOthers.length;
+                  const seenNames = seenByOthers
+                    .map(id => (state.users || []).find(u => u.id === id)?.name)
+                    .filter(Boolean)
+                    .join(', ');
+
                   return (
-                    <div key={msg.id} className={`team-chat-msg ${isMine ? 'mine' : ''} ${isTaggedMe ? 'mentioned-me' : ''}`}>
-                      <Avatar user={sender} />
-                      <div className="team-chat-msg-body">
-                        <div className="team-chat-msg-meta">
-                          <strong>{msg.senderName}</strong>
-                          <span className="tabular-nums">{fmtTime(msg.created)} · {fmtDate(msg.created)}</span>
-                        </div>
+                    <div
+                      key={msg.id}
+                      className={`team-chat-msg ${isMine ? 'mine' : 'theirs'} ${isGrouped ? 'grouped' : ''} ${isTaggedMe ? 'mentioned-me' : ''}`}
+                    >
+                      {!isMine && (
+                        isGrouped ? <span className="team-chat-avatar-spacer" /> : <Avatar user={sender} />
+                      )}
+                      <div className="team-chat-bubble">
+                        {!isGrouped && !isMine && (
+                          <div className="team-chat-msg-sender">{msg.senderName}</div>
+                        )}
                         <div className="team-chat-msg-text">{renderMessageText(msg.text)}</div>
+                        <div className="team-chat-bubble-foot">
+                          <span className="tabular-nums">{fmtTime(msg.created)}</span>
+                          {isMine && (
+                            <span
+                              className={`chat-receipt ${seenCount > 0 ? 'seen' : 'sent'}`}
+                              title={seenCount > 0 ? `Seen by ${seenNames || `${seenCount} member(s)`}` : 'Sent'}
+                            >
+                              {seenCount > 0 ? (
+                                <>
+                                  <svg width="15" height="11" viewBox="0 0 18 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M1.5 6.5l3 3 6.5-7" />
+                                    <path d="M7 6.5l3 3 6.5-7" />
+                                  </svg>
+                                  {!activePeer && (
+                                    <span className="chat-seen-count tabular-nums">{seenCount}</span>
+                                  )}
+                                </>
+                              ) : (
+                                <svg width="12" height="11" viewBox="0 0 14 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M1.5 6.5l3 3 7-7.5" />
+                                </svg>
+                              )}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -8569,6 +8735,105 @@ export default function SyneolabApp() {
               <button className="primary" type="submit">
                 <Icon name="check" size={15} /> Submit summary &amp; clock out
               </button>
+            </div>
+          </form>
+        </div>
+      );
+    }
+
+    // Admin: Create or Manage Chat Channel / Group
+    if (type === 'chatChannel') {
+      const initialMembers = Array.isArray(data.members) ? data.members : [];
+      return (
+        <div className="modal" role="dialog" style={{ maxWidth: 520 }}>
+          <div className="card-head">
+            <div>
+              <span className="eyebrow" style={{ margin: 0 }}>Team Chat</span>
+              <h2 style={{ marginTop: 4 }}>{id ? 'Manage channel or group' : 'New channel or group'}</h2>
+            </div>
+            <button className="icon-btn-ghost close-btn" onClick={() => setModal(null)} aria-label="Close modal">
+              <Icon name="x" size={15} />
+            </button>
+          </div>
+          <form
+            onSubmit={async e => {
+              e.preventDefault();
+              const fd = new FormData(e.target);
+              const payload = {
+                id,
+                type: fd.get('type'),
+                name: fd.get('name'),
+                description: fd.get('description'),
+                members: fd.getAll('members')
+              };
+              try {
+                const res = await handleApi('/api/chat/channels', payload);
+                await loadChatChannels();
+                if (res.channel?.id) {
+                  setChatChannel(`grp:${res.channel.id}`);
+                }
+                setModal(null);
+                showToast(id ? 'Channel updated' : `${payload.type === 'group' ? 'Group' : 'Channel'} created`);
+              } catch (err) {
+                showToast(err.message);
+              }
+            }}
+          >
+            <div className="field">
+              <label>Type</label>
+              <select name="type" defaultValue={data.type || 'channel'}>
+                <option value="channel">Channel (topic-based, open or selected members)</option>
+                <option value="group">Group (private chat for selected members)</option>
+              </select>
+            </div>
+            <div className="field">
+              <label>Name</label>
+              <input name="name" type="text" required maxLength={60} defaultValue={data.name || ''} placeholder="e.g. Engineering, Launch Team" />
+            </div>
+            <div className="field">
+              <label>Description</label>
+              <input name="description" type="text" maxLength={160} defaultValue={data.description || ''} placeholder="Optional purpose or topic" />
+            </div>
+            <div className="field">
+              <label>Members (leave unchecked on a Channel for everyone; Groups include selected members)</label>
+              <div className="check-list" style={{ maxHeight: 170, overflowY: 'auto', border: '1px solid var(--border-subtle)', borderRadius: 12, padding: 10 }}>
+                {(state.users || []).map(u => (
+                  <label key={u.id} style={{ width: '47%' }}>
+                    <input
+                      type="checkbox"
+                      name="members"
+                      value={u.id}
+                      defaultChecked={initialMembers.includes(u.id) || (u.id === user?.id && data.type === 'group')}
+                    />
+                    <span>{u.name}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="actions" style={{ justifyContent: id ? 'space-between' : 'flex-end' }}>
+              {id && (
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={async () => {
+                    try {
+                      await fetch(`/api/chat/channels?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+                      if (chatChannel === `grp:${id}`) setChatChannel('general');
+                      await loadChatChannels();
+                      setModal(null);
+                      showToast('Channel deleted');
+                    } catch (err) {
+                      showToast(err.message);
+                    }
+                  }}
+                >
+                  Delete
+                </button>
+              )}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" onClick={() => setModal(null)}>Cancel</button>
+                <button type="submit" className="primary">{id ? 'Save changes' : 'Create'}</button>
+              </div>
             </div>
           </form>
         </div>
