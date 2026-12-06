@@ -254,7 +254,7 @@ export default function SyneolabApp() {
   const [chatChannel, setChatChannel] = useState('general');
   const [chatChannels, setChatChannels] = useState([]);
   const [chatSummary, setChatSummary] = useState({});
-  const [chatTotalUnread, setChatTotalUnread] = useState(0);
+  const [chatTotalUnread, setChatTotalUnread] = useState(null);
   const [chatMessagesFeed, setChatMessagesFeed] = useState([]);
   const [chatLoading, setChatLoading] = useState(false);
   const [chatInput, setChatInput] = useState('');
@@ -644,7 +644,7 @@ export default function SyneolabApp() {
       isNotificationVisibleToUser(a, user) &&
       (!lastSeenActivityAt || String(a.createdAt || '') > lastSeenActivityAt)
   );
-  const unreadChatCount = chatTotalUnread || unreadActivities.filter(a => a.category === 'chat').length;
+  const unreadChatCount = chatTotalUnread !== null ? chatTotalUnread : unreadActivities.filter(a => a.category === 'chat').length;
 
   const loadChatChannels = async () => {
     if (!user) return;
