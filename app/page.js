@@ -42,6 +42,7 @@ const paths = {
   leads: 'M4 4h16v13H8l-4 4z M8 8h8 M8 12h5',
   meetings: 'M3 6h12v12H3z M15 10l6-4v12l-6-4',
   announcements: 'M3 9v6h4l11 5V4L7 9z M7 15l2 6h3',
+  chat: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
   analytics: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
   settings: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2',
   search: 'M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',
@@ -248,6 +249,20 @@ export default function SyneolabApp() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
+
+  // Team Chat & @Mentions state
+  const [chatChannel, setChatChannel] = useState('general');
+  const [chatMessagesFeed, setChatMessagesFeed] = useState([]);
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatInput, setChatInput] = useState('');
+  const [chatPeopleSearch, setChatPeopleSearch] = useState('');
+  const [chatMsgSearch, setChatMsgSearch] = useState('');
+  const [chatMentionQuery, setChatMentionQuery] = useState(null);
+  const [chatMentionIdx, setChatMentionIdx] = useState(0);
+  const [chatMentionIds, setChatMentionIds] = useState([]);
+  const [chatSending, setChatSending] = useState(false);
+  const chatFeedEndRef = useRef(null);
+  const chatInputRef = useRef(null);
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -475,31 +490,43 @@ export default function SyneolabApp() {
             const prevIdx = incomingActs.findIndex(a => a.id === lastSeenActivityIdRef.current);
             const freshList = prevIdx === -1 ? incomingActs.slice(0, 5) : incomingActs.slice(0, prevIdx);
             lastSeenActivityIdRef.current = newestId;
-            if (activeU?.role === 'admin' || activeU?.role === 'super_admin' || isSuperAdminEmail(activeU?.email)) {
-              const empEvents = freshList.filter(a => a.actorId !== activeU.id);
-              if (empEvents.length > 0) {
-                setLiveAlert({ ...empEvents[0], extraCount: empEvents.length - 1 });
-                playNotificationChime();
-                if (liveAlertTimerRef.current) clearTimeout(liveAlertTimerRef.current);
-                liveAlertTimerRef.current = setTimeout(() => setLiveAlert(null), 9000);
-              }
-            } else if (activeU) {
-              const notifyEmp = freshList.find(a => {
-                if (a.actorId === activeU.id || (a.actorRole !== 'admin' && a.actorRole !== 'super_admin')) return false;
+            if (activeU) {
+              const chatAlert = freshList.find(a => {
+                if (a.category !== 'chat' || a.actorId === activeU.id) return false;
                 const tIds = Array.isArray(a.targetUserIds) ? a.targetUserIds : [];
-                return (
-                  a.targetUserId === activeU.id ||
-                  a.targetUserId === 'all' ||
-                  tIds.includes(activeU.id) ||
-                  tIds.includes('all') ||
-                  (a.category === 'announcements' && a.type !== 'announcement_completed')
-                );
+                return a.targetUserId === activeU.id || tIds.includes(activeU.id);
               });
-              if (notifyEmp) {
-                setLiveAlert(notifyEmp);
+              if (chatAlert) {
+                setLiveAlert(chatAlert);
                 playNotificationChime();
                 if (liveAlertTimerRef.current) clearTimeout(liveAlertTimerRef.current);
                 liveAlertTimerRef.current = setTimeout(() => setLiveAlert(null), 9000);
+              } else if (activeU?.role === 'admin' || activeU?.role === 'super_admin' || isSuperAdminEmail(activeU?.email)) {
+                const empEvents = freshList.filter(a => a.actorId !== activeU.id && a.category !== 'chat');
+                if (empEvents.length > 0) {
+                  setLiveAlert({ ...empEvents[0], extraCount: empEvents.length - 1 });
+                  playNotificationChime();
+                  if (liveAlertTimerRef.current) clearTimeout(liveAlertTimerRef.current);
+                  liveAlertTimerRef.current = setTimeout(() => setLiveAlert(null), 9000);
+                }
+              } else {
+                const notifyEmp = freshList.find(a => {
+                  if (a.actorId === activeU.id || (a.actorRole !== 'admin' && a.actorRole !== 'super_admin')) return false;
+                  const tIds = Array.isArray(a.targetUserIds) ? a.targetUserIds : [];
+                  return (
+                    a.targetUserId === activeU.id ||
+                    a.targetUserId === 'all' ||
+                    tIds.includes(activeU.id) ||
+                    tIds.includes('all') ||
+                    (a.category === 'announcements' && a.type !== 'announcement_completed')
+                  );
+                });
+                if (notifyEmp) {
+                  setLiveAlert(notifyEmp);
+                  playNotificationChime();
+                  if (liveAlertTimerRef.current) clearTimeout(liveAlertTimerRef.current);
+                  liveAlertTimerRef.current = setTimeout(() => setLiveAlert(null), 9000);
+                }
               }
             }
           }
@@ -588,10 +615,13 @@ export default function SyneolabApp() {
   );
   const isNotificationVisibleToUser = (a, activeU = user) => {
     if (!a || !activeU) return false;
+    const tIds = Array.isArray(a.targetUserIds) ? a.targetUserIds : [];
+    if (a.category === 'chat') {
+      return a.actorId === activeU.id || a.targetUserId === activeU.id || tIds.includes(activeU.id);
+    }
     if (activeU.role === 'admin' || activeU.role === 'super_admin' || isSuperAdminEmail(activeU.email)) return true;
     if (a.actorId === activeU.id) return true;
     if (a.actorRole !== 'admin' && a.actorRole !== 'super_admin') return false;
-    const tIds = Array.isArray(a.targetUserIds) ? a.targetUserIds : [];
     return (
       a.targetUserId === activeU.id ||
       a.targetUserId === 'all' ||
@@ -610,6 +640,31 @@ export default function SyneolabApp() {
       isNotificationVisibleToUser(a, user) &&
       (!lastSeenActivityAt || String(a.createdAt || '') > lastSeenActivityAt)
   );
+  const unreadChatCount = unreadActivities.filter(a => a.category === 'chat').length;
+
+  const loadChatMessages = async (channel = chatChannel, q = chatMsgSearch, silent = false) => {
+    if (!user) return;
+    if (!silent) setChatLoading(true);
+    try {
+      const params = new URLSearchParams({ channel });
+      if (q.trim()) params.set('q', q.trim());
+      const res = await fetch(`/api/chat?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setChatMessagesFeed(data.messages || []);
+      }
+    } catch {}
+    if (!silent) setChatLoading(false);
+  };
+
+  useEffect(() => {
+    if (!user || page !== 'chat') return;
+    loadChatMessages(chatChannel, chatMsgSearch);
+    const timer = setInterval(() => {
+      loadChatMessages(chatChannel, chatMsgSearch, true);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [user, page, chatChannel, chatMsgSearch]);
   const markActivitiesSeen = () => {
     const nowIso = new Date().toISOString();
     if (user) {
@@ -7062,6 +7117,331 @@ export default function SyneolabApp() {
   };
 
   // Main View Router
+  // 13. Team Chat & Direct Messages View
+  const renderChat = () => {
+    const teammates = (state.users || []).filter(u => u.id !== user?.id);
+    const filteredTeammates = teammates.filter(u => {
+      const q = chatPeopleSearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        String(u.name || '').toLowerCase().includes(q) ||
+        String(u.department || '').toLowerCase().includes(q) ||
+        String(u.position || '').toLowerCase().includes(q) ||
+        String(u.email || '').toLowerCase().includes(q)
+      );
+    });
+
+    const activePeerId = chatChannel.startsWith('dm:')
+      ? chatChannel.slice(3).split('_').find(id => id !== user?.id)
+      : null;
+    const activePeer = activePeerId ? teammates.find(u => u.id === activePeerId) : null;
+
+    const mentionCandidates =
+      chatMentionQuery !== null
+        ? (state.users || [])
+            .filter(u => u.id !== user?.id)
+            .filter(u => {
+              const q = chatMentionQuery.toLowerCase();
+              return (
+                !q ||
+                String(u.name || '').toLowerCase().includes(q) ||
+                String(u.department || '').toLowerCase().includes(q)
+              );
+            })
+            .slice(0, 6)
+        : [];
+
+    const insertMention = member => {
+      const beforeAt = chatInput.replace(/@([^\s@]*(?:\s[^\s@]{0,20})?)$/, '');
+      const nextVal = `${beforeAt}@${member.name} `;
+      setChatInput(nextVal);
+      setChatMentionIds(prev => (prev.includes(member.id) ? prev : [...prev, member.id]));
+      setChatMentionQuery(null);
+      setChatMentionIdx(0);
+      setTimeout(() => chatInputRef.current?.focus(), 0);
+    };
+
+    const handleChatInputChange = val => {
+      setChatInput(val);
+      const m = val.match(/@([^\s@]*(?:\s[^\s@]{0,20})?)$/);
+      if (m) {
+        setChatMentionQuery(m[1]);
+        setChatMentionIdx(0);
+      } else {
+        setChatMentionQuery(null);
+      }
+    };
+
+    const handleSendChat = async e => {
+      if (e) e.preventDefault();
+      const text = chatInput.trim();
+      if (!text || chatSending) return;
+      setChatSending(true);
+      try {
+        const res = await handleApi('/api/chat', {
+          channel: chatChannel,
+          text,
+          mentionIds: chatMentionIds
+        });
+        if (res.message) {
+          setChatMessagesFeed(prev => [...prev, res.message]);
+        }
+        setChatInput('');
+        setChatMentionIds([]);
+        setChatMentionQuery(null);
+        setTimeout(() => chatFeedEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 40);
+        refreshState();
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        setChatSending(false);
+      }
+    };
+
+    const renderMessageText = text => {
+      const names = (state.users || [])
+        .map(u => u.name)
+        .filter(Boolean)
+        .sort((a, b) => b.length - a.length);
+      if (!names.length) return text;
+      const escaped = names.map(n => `@${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+      const rx = new RegExp(`(${escaped.join('|')})`, 'gi');
+      const parts = String(text || '').split(rx);
+      return parts.map((part, idx) =>
+        part.startsWith('@') && names.some(n => `@${n}`.toLowerCase() === part.toLowerCase()) ? (
+          <span key={idx} className="chat-mention-chip">
+            {part}
+          </span>
+        ) : (
+          <React.Fragment key={idx}>{part}</React.Fragment>
+        )
+      );
+    };
+
+    return (
+      <>
+        <div className="page-head">
+          <div>
+            <h1>Chat</h1>
+            <p className="sub">Team channel and direct messages. Use @ to tag teammates and sync notifications</p>
+          </div>
+        </div>
+
+        <div className="team-chat-layout">
+          {/* Left: Channels & People Search */}
+          <aside className="card team-chat-sidebar">
+            <div className="team-chat-search">
+              <Icon name="search" size={14} />
+              <input
+                type="search"
+                value={chatPeopleSearch}
+                onChange={e => setChatPeopleSearch(e.target.value)}
+                placeholder="Search people"
+                aria-label="Search teammates to chat"
+              />
+            </div>
+
+            <div className="eyebrow" style={{ margin: '12px 4px 6px' }}>Channels</div>
+            <button
+              type="button"
+              className={`team-chat-item ${chatChannel === 'general' ? 'active' : ''}`}
+              onClick={() => {
+                setChatChannel('general');
+                setChatMsgSearch('');
+              }}
+            >
+              <span className="team-chat-hash">#</span>
+              <div className="team-chat-item-meta">
+                <strong>Team channel</strong>
+                <small>All {state.users.length} members</small>
+              </div>
+              {unreadActivities.some(a => a.category === 'chat' && a.channel === 'general') && (
+                <span className="team-chat-unread-dot" />
+              )}
+            </button>
+
+            <div className="eyebrow" style={{ margin: '14px 4px 6px' }}>Direct messages</div>
+            <div className="team-chat-dm-list">
+              {filteredTeammates.map(u => {
+                const dmId = `dm:${[user.id, u.id].sort().join('_')}`;
+                const isOnline = (state.clocks || []).some(c => c.user_id === u.id && !c.end);
+                const hasUnread = unreadActivities.some(a => a.category === 'chat' && a.channel === dmId);
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    className={`team-chat-item ${chatChannel === dmId ? 'active' : ''}`}
+                    onClick={() => {
+                      setChatChannel(dmId);
+                      setChatMsgSearch('');
+                    }}
+                  >
+                    <Avatar user={u} />
+                    <div className="team-chat-item-meta">
+                      <strong>{u.name}</strong>
+                      <small>{u.department || 'Workspace'}</small>
+                    </div>
+                    {isOnline && <span className="team-chat-online-dot" title="Clocked in" />}
+                    {hasUnread && <span className="team-chat-unread-dot" title="Unread message" />}
+                  </button>
+                );
+              })}
+              {filteredTeammates.length === 0 && (
+                <div className="sub" style={{ padding: '12px 6px' }}>No matching teammates</div>
+              )}
+            </div>
+          </aside>
+
+          {/* Right: Active Conversation */}
+          <section className="card team-chat-main">
+            <div className="team-chat-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                {activePeer ? <Avatar user={activePeer} /> : <span className="team-chat-hash big">#</span>}
+                <div>
+                  <h3 style={{ margin: 0 }}>{activePeer ? activePeer.name : 'Team channel'}</h3>
+                  <span className="sub">
+                    {activePeer
+                      ? `${activePeer.position || activePeer.department || 'Team member'} · Private direct message`
+                      : 'Everyone in Syneo Labs Workspace · Tag teammates with @'}
+                  </span>
+                </div>
+              </div>
+              <div className="team-chat-msg-search">
+                <Icon name="search" size={14} />
+                <input
+                  type="search"
+                  value={chatMsgSearch}
+                  onChange={e => setChatMsgSearch(e.target.value)}
+                  placeholder="Search messages"
+                  aria-label="Search messages in channel"
+                />
+              </div>
+            </div>
+
+            <div className="team-chat-feed">
+              {chatLoading && chatMessagesFeed.length === 0 ? (
+                <div className="empty">Loading messages...</div>
+              ) : chatMessagesFeed.length === 0 ? (
+                <div className="empty">
+                  <strong>{chatMsgSearch ? 'No matching messages' : 'No messages yet'}</strong>
+                  {chatMsgSearch
+                    ? 'Try a different search keyword.'
+                    : activePeer
+                    ? `Start a private conversation with ${activePeer.name}.`
+                    : 'Say hello or type @ to tag a teammate.'}
+                </div>
+              ) : (
+                chatMessagesFeed.map(msg => {
+                  const sender = (state.users || []).find(u => u.id === msg.senderId) || { name: msg.senderName };
+                  const isMine = msg.senderId === user?.id;
+                  const isTaggedMe = Array.isArray(msg.mentions) && msg.mentions.includes(user?.id);
+                  return (
+                    <div key={msg.id} className={`team-chat-msg ${isMine ? 'mine' : ''} ${isTaggedMe ? 'mentioned-me' : ''}`}>
+                      <Avatar user={sender} />
+                      <div className="team-chat-msg-body">
+                        <div className="team-chat-msg-meta">
+                          <strong>{msg.senderName}</strong>
+                          <span className="tabular-nums">{fmtTime(msg.created)} · {fmtDate(msg.created)}</span>
+                        </div>
+                        <div className="team-chat-msg-text">{renderMessageText(msg.text)}</div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+              <div ref={chatFeedEndRef} />
+            </div>
+
+            <form className="team-chat-composer" onSubmit={handleSendChat}>
+              <AnimatePresence>
+                {mentionCandidates.length > 0 && (
+                  <motion.div
+                    className="chat-mention-popover"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 6 }}
+                    transition={{ duration: 0.14 }}
+                  >
+                    {mentionCandidates.map((m, idx) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={`chat-mention-option ${idx === chatMentionIdx ? 'active' : ''}`}
+                        onMouseDown={e => {
+                          e.preventDefault();
+                          insertMention(m);
+                        }}
+                      >
+                        <Avatar user={m} />
+                        <div>
+                          <strong>{m.name}</strong>
+                          <small>{m.department || 'Workspace'}</small>
+                        </div>
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="team-chat-input-row">
+                <button
+                  type="button"
+                  className="small"
+                  title="Tag a teammate (@)"
+                  onClick={() => {
+                    const next = chatInput.endsWith('@') ? chatInput : `${chatInput}${chatInput && !chatInput.endsWith(' ') ? ' ' : ''}@`;
+                    handleChatInputChange(next);
+                    chatInputRef.current?.focus();
+                  }}
+                >
+                  @ Tag
+                </button>
+                <textarea
+                  ref={chatInputRef}
+                  rows={1}
+                  value={chatInput}
+                  onChange={e => handleChatInputChange(e.target.value)}
+                  onKeyDown={e => {
+                    if (mentionCandidates.length > 0) {
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setChatMentionIdx(i => (i + 1) % mentionCandidates.length);
+                        return;
+                      }
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setChatMentionIdx(i => (i - 1 + mentionCandidates.length) % mentionCandidates.length);
+                        return;
+                      }
+                      if (e.key === 'Enter' || e.key === 'Tab') {
+                        e.preventDefault();
+                        insertMention(mentionCandidates[chatMentionIdx] || mentionCandidates[0]);
+                        return;
+                      }
+                      if (e.key === 'Escape') {
+                        setChatMentionQuery(null);
+                        return;
+                      }
+                    }
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendChat();
+                    }
+                  }}
+                  placeholder={activePeer ? `Message ${activePeer.name}` : 'Message #team-channel (type @ to tag someone)'}
+                  maxLength={2000}
+                />
+                <button type="submit" className="primary" disabled={chatSending || !chatInput.trim()}>
+                  {chatSending ? 'Sending...' : 'Send'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </>
+    );
+  };
+
   const renderCurrentView = () => {
     if (search) return renderSearchView();
     switch (page) {
@@ -7075,6 +7455,7 @@ export default function SyneolabApp() {
       case 'meetings': return renderMeetings();
       case 'announcements': return renderAnnouncements();
       case 'pulse': return renderPulse();
+      case 'chat': return renderChat();
       case 'analytics': return renderAnalytics();
       case 'settings': return renderSettings();
       default: return renderDashboard();
@@ -8205,6 +8586,7 @@ export default function SyneolabApp() {
         if (activityFilter === 'announcements') return String(a.type || '').startsWith('announcement_') || a.category === 'announcements';
         if (activityFilter === 'standups') return a.type === 'standup_posted' || a.category === 'standups';
         if (activityFilter === 'leads') return a.type === 'lead_updated' || a.category === 'leads';
+        if (activityFilter === 'chat') return a.category === 'chat';
         return true;
       });
       return (
@@ -8229,7 +8611,8 @@ export default function SyneolabApp() {
                 ['clock', 'Clock-Outs & Shifts'],
                 ['announcements', 'Announcements'],
                 ['standups', 'Standups'],
-                ['leads', 'Leads']
+                ['leads', 'Leads'],
+                ['chat', 'Chat & @Mentions']
               ].map(([k, lbl]) => (
                 <button
                   key={k}
@@ -10012,6 +10395,7 @@ export default function SyneolabApp() {
     { id: 'projects', label: 'Projects' },
     { id: 'tasks', label: 'Tasks', count: state.tasks.filter(t => t.status !== 'Done').length },
     { id: 'pulse', label: 'Pulse & goals', count: state.tasks.filter(t => t.blocked && t.status !== 'Done').length },
+    { id: 'chat', label: 'Chat', count: unreadChatCount },
     { id: 'calendar', label: 'Calendar' },
     { id: 'clock', label: 'Time tracking' },
     { id: 'team', label: 'Team', count: isAdmin ? (state.requests || []).length : 0 },
