@@ -765,17 +765,59 @@ textarea:focus {
   padding: 16px;
   gap: 12px;
   box-shadow: var(--shadow-resting);
+  align-items: stretch;
 }
 
-.member-habit-card:hover {
-  border-color: var(--accent-500);
-  box-shadow: var(--shadow-resting);
+.member-habit-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.member-habit-card-head > .tag {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.member-habit-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.member-habit-identity > div {
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.member-habit-identity > div > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: nowrap;
 }
 
 .member-habit-identity strong {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+
+.member-habit-identity .tag,
+.streak-lead-title .tag {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .member-habit-stats {
