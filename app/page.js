@@ -2477,8 +2477,21 @@ export default function SyneolabApp() {
                 )}
               </svg>
               <div className="gauge-label">
-                <b><AnimatedNumber value={comp.percent} suffix="%" /></b>
-                <span>{gaugeMode === 'completion' ? 'Tasks completed' : `${comp.done} of ${comp.total} completed`}</span>
+                <b>
+                  <AnimatedNumber
+                    value={
+                      gaugeMode === 'completion'
+                        ? comp.percent
+                        : Math.round(((comp.done + comp.ongoing) / (comp.total || 1)) * 100)
+                    }
+                    suffix="%"
+                  />
+                </b>
+                <span>
+                  {gaugeMode === 'completion'
+                    ? `${comp.done} of ${comp.total} completed`
+                    : `${comp.done + comp.ongoing} of ${comp.total} active`}
+                </span>
               </div>
             </div>
 
