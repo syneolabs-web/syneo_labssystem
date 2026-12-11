@@ -1,5 +1,7 @@
-import { api } from '@/lib/auth';
+import { api, OPTIONS } from '@/lib/auth';
 import { approveRequest, createUser, HttpError, manageDepartment, managePosition, rejectRequest, removeUser, setMemberLimit, updateMember } from '@/lib/db';
+
+export { OPTIONS };
 
 // body.action: 'create' (default) | 'update' | 'remove' | 'approve' | 'reject' | 'limit' | 'addDepartment' | 'removeDepartment' | 'addPosition' | 'removePosition'
 export const POST = api(async ({ body, user }) => {

@@ -1,5 +1,7 @@
-import { api, clientKey } from '@/lib/auth';
+import { api, clientKey, OPTIONS } from '@/lib/auth';
 import { assertNotThrottled, recordFailedLogin, requestAccess } from '@/lib/db';
+
+export { OPTIONS };
 
 // Public "Request access": creates a pending member account that an administrator must approve.
 export const POST = api(async ({ body }) => {

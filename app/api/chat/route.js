@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import { api } from '@/lib/auth';
+import { api, OPTIONS } from '@/lib/auth';
 import { listChatMessages, sendChatMessage } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
+export { OPTIONS };
 
 export const GET = api(async ({ user, request }) => {
   const { searchParams } = new URL(request.url);
